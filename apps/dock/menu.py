@@ -4,7 +4,7 @@ import shutil
 
 from gi.repository import Gtk
 
-import hypr
+import wm as hypr
 from widgets import Mark
 
 # (label, shortcut, command, ask first)

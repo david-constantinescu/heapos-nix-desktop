@@ -2,7 +2,7 @@
 from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell as Layer
 
 import docklib
-import hypr
+import wm as hypr
 from widgets import app_image
 
 HELD = Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK | Gdk.ModifierType.META_MASK

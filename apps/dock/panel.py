@@ -5,7 +5,7 @@ from gi.repository import Gdk, GLib, GObject, Gtk, Gtk4LayerShell as Layer, Pang
 
 import controls
 import docklib
-import hypr
+import wm as hypr
 import system
 from run import command
 from widgets import icon_button

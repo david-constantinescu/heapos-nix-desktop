@@ -5,7 +5,7 @@ import time
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Gtk4LayerShell as Layer, Pango
 
 import docklib
-import hypr
+import wm as hypr
 import media
 import notes
 from menu import SystemMenu

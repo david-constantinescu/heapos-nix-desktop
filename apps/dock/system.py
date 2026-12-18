@@ -141,8 +141,8 @@ def _night_set(on, after):
 
 
 def _awake_set(on, after):
-    if on:  # hypridle does not dim, lock or sleep while something holds the idle lock
-        _start("heap-awake", ["systemd-inhibit", "--what=idle", "--who=HeapOS", "--why=Keep Awake",
+    if on:  # neither hypridle nor the system itself dims, locks or suspends while this is held (a dark screen is not idle)
+        _start("heap-awake", ["systemd-inhibit", "--what=idle:sleep", "--who=HeapOS", "--why=Keep Awake",
                               "sleep", "infinity"], after)
     else:
         _stop("heap-awake", after)
