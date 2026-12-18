@@ -1,0 +1,28 @@
+/* the login screen: dark glass over the wallpaper, white type, round shapes */
+window { background: #000; color: #fff; font-family: "Inter", sans-serif; }
+.screen { background: #000; }
+.day { font-size: 22px; font-weight: 600; color: rgba(255,255,255,0.92); }
+.time { font-size: 92px; font-weight: 700; color: rgba(255,255,255,0.95); margin-top: -6px; }
+.name { font-size: 21px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.55); }
+.avatar { border-radius: 999px; box-shadow: 0 6px 26px rgba(0,0,0,0.45); }
+.avatar-letter { color: #fff; font-weight: 600; }
+.avatar-letter-112 { font-size: 52px; }
+.avatar-letter-56 { font-size: 26px; }
+.field { background: rgba(255,255,255,0.22); border-radius: 999px; padding: 3px 4px 3px 14px; min-height: 34px; }
+.field entry, .field text, .field passwordentry { background: transparent; box-shadow: none; border: none; outline: none; color: #fff; min-height: 28px; }
+.field passwordentry text { color: #fff; caret-color: #fff; }
+.field placeholder { color: rgba(255,255,255,0.6); }
+.go { background: rgba(255,255,255,0.35); border-radius: 999px; min-width: 26px; min-height: 26px; padding: 0; border: none; color: #fff; box-shadow: none; }
+.go:hover { background: rgba(255,255,255,0.55); }
+.message { color: rgba(255,255,255,0.88); font-size: 13px; min-height: 18px; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.power { background: rgba(255,255,255,0.2); border-radius: 999px; min-width: 46px; min-height: 46px; padding: 0; border: none; color: #fff; box-shadow: none; }
+.power:hover { background: rgba(255,255,255,0.34); }
+.caption { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.85); text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.other { background: transparent; border: none; box-shadow: none; padding: 4px; border-radius: 14px; color: #fff; }
+.other:hover { background: rgba(255,255,255,0.14); }
+.colour-0 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #0a84ff; }
+.colour-1 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #bf5af2; }
+.colour-2 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #ff9f0a; }
+.colour-3 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #30d158; }
+.colour-4 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #ff375f; }
+.colour-5 { background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(0,0,0,0.32)), #64d2ff; }
