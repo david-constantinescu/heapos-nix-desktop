@@ -151,7 +151,7 @@ run("XF86AudioRaiseVolume", "swayosd-client --output-volume raise", { locked = t
 run("XF86AudioLowerVolume", "swayosd-client --output-volume lower", { locked = true, repeating = true })
 run("XF86AudioMute", "swayosd-client --output-volume mute-toggle", { locked = true })
 run("XF86MonBrightnessUp", "swayosd-client --brightness raise", { locked = true, repeating = true })
-run("XF86MonBrightnessDown", "swayosd-client --brightness lower", { locked = true, repeating = true })
+run("XF86MonBrightnessDown", "swayosd-client --brightness lower --min-brightness 0", { locked = true, repeating = true })
 run("XF86KbdBrightnessUp", "brightnessctl -d '*kbd_backlight' set 10%+", { locked = true, repeating = true })
 run("XF86KbdBrightnessDown", "brightnessctl -d '*kbd_backlight' set 10%-", { locked = true, repeating = true })
 run("XF86LaunchA", "heap-apps") -- F3 on a Mac keyboard

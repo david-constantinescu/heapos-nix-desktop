@@ -529,45 +529,167 @@ class Panel(Gtk.Window):
         return row
 
     def _wifi_page(self):
-        page = self._list_page("Wi-Fi networks", "Network Settings…", "uwsm app -- nm-connection-editor",
-                               lambda row: self._join(row.data["ssid"]))
+        """Wi-Fi as on a Mac: a switch at the top, the network in use, then the others; a network that needs
+        a password asks for it right here, in the panel."""
+        page = self._list_page("Wi-Fi", "Network Settings…", "uwsm app -- nm-connection-editor",
+                               lambda row: self._join(row.data) if row.data else None)
+        head = page["widget"].get_first_child()
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        switch.update_property([Gtk.AccessibleProperty.LABEL], ["Wi-Fi"])
+        head.append(switch)
+        switch.connect("notify::active", self._wifi_switched)
+        page["switch"] = switch
+
+        ask = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        ask.add_css_class("card")
+        page["ask_title"] = label("", "tile-title", wrap=True, max_width_chars=34)
+        entry = Gtk.PasswordEntry(show_peek_icon=True, placeholder_text="Password", hexpand=True)
+        page["entry"] = entry
+        page["ask_note"] = label("", "dim", wrap=True, max_width_chars=36)
+        buttons = Gtk.Box(spacing=8, homogeneous=True)
+        cancel = Gtk.Button(label="Cancel")
+        join = Gtk.Button(label="Join")
+        join.add_css_class("suggested-action")
+        buttons.append(cancel)
+        buttons.append(join)
+        for part in (page["ask_title"], entry, page["ask_note"], buttons):
+            ask.append(part)
+        revealer = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN, child=ask)
+        page["revealer"] = revealer
+        page["widget"].insert_child_after(revealer, head.get_next_sibling())
+        cancel.connect("clicked", lambda _b: self._wifi_ask(None))
+        join.connect("clicked", lambda _b: self._wifi_password())
+        entry.connect("activate", lambda _e: self._wifi_password())
         page["load"] = lambda: self._scan("auto")
         return page
+
+    def _wifi_switched(self, switch, _param):
+        page = self.pages["wifi"]
+        if page.get("updating"):
+            return
+        command(["nmcli", "radio", "wifi", "on" if switch.get_active() else "off"],
+                lambda *_: GLib.timeout_add(2000, lambda: (self._scan("auto"), self.status_changed(), False)[-1]))
+
+    def _wifi_ask(self, network, note=""):
+        """Show (or hide, with None) the password box for a network."""
+        page = self.pages["wifi"]
+        page["asking"] = network
+        page["revealer"].set_reveal_child(network is not None)
+        if network is not None:
+            page["ask_title"].set_label("Enter the password for “%s”" % network["ssid"])
+            page["ask_note"].set_label(note)
+            page["entry"].set_text("")
+            page["entry"].grab_focus()
+
+    def _wifi_password(self):
+        page = self.pages["wifi"]
+        network = page.get("asking")
+        password = page["entry"].get_text()
+        if network is None:
+            return
+        if len(password) < 8:
+            page["ask_note"].set_label("A Wi-Fi password has at least 8 characters.")
+            return
+        self._wifi_ask(None)
+        self._connect_wifi(network, ["nmcli", "--wait", "30", "device", "wifi", "connect", network["ssid"],
+                                     "password", password])
 
     def _scan(self, rescan):
         page = self.pages["wifi"]
         page["spinner"].start()
 
-        def show(ok, out, err):
-            page["spinner"].stop()
-            page["list"].remove_all()
-            found = docklib.parse_wifi(out)
-            for network in found:
-                marks = (["network-wireless-encrypted-symbolic"] if network["secure"] else []) + (
-                    ["object-select-symbolic"] if network["active"] else [])
-                page["list"].append(self._row(
-                    "network-wireless-signal-%s-symbolic" % docklib.signal_level(network["signal"]),
-                    network["ssid"], marks, ssid=network["ssid"]))
-            if not found:
-                page["note"].set_label(err.strip() if not ok else "No networks found. Is Wi-Fi on?")
+        def radio(_ok, state, _e):
+            def saved(_ok2, listing, _e2):
+                def show(ok, out, err):
+                    page["spinner"].stop()
+                    page["list"].remove_all()
+                    on = state.strip() == "enabled"
+                    page["updating"] = True
+                    page["switch"].set_active(on)
+                    page["updating"] = False
+                    known = docklib.parse_saved_wifi(listing)
+                    found = docklib.parse_wifi(out) if on else []
+                    for network in found:
+                        network["known"] = network["ssid"] in known
+                    sections = (("", [n for n in found if n["active"]]),
+                                ("Known Networks", [n for n in found if not n["active"] and n["known"]]),
+                                ("Other Networks", [n for n in found if not n["active"] and not n["known"]]))
+                    for title, group in sections:
+                        if not group:
+                            continue
+                        if title:
+                            heading = Gtk.ListBoxRow(activatable=False, selectable=False)
+                            heading.data = {}
+                            heading.set_child(label(title, "dim"))
+                            page["list"].append(heading)
+                        for network in group:
+                            page["list"].append(self._wifi_row(network))
+                    if not on:
+                        page["note"].set_label("Wi-Fi is off.")
+                    elif not found:
+                        page["note"].set_label(err.strip() if not ok else "No networks found.")
 
-        command(["nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", rescan],
-                show)
+                command(["nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan",
+                         rescan], show)
 
-    def _join(self, ssid):
+            command(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"], saved)
+
+        command(["nmcli", "radio", "wifi"], radio)
+
+    @staticmethod
+    def _wifi_row(network):
+        row = Gtk.ListBoxRow()
+        row.data = network
+        box = Gtk.Box(spacing=8)
+        tick = Gtk.Image.new_from_icon_name("object-select-symbolic" if network["active"] else "")
+        tick.set_size_request(16, -1)
+        if network["active"]:
+            tick.add_css_class("accent")
+        box.append(tick)
+        box.append(label(network["ssid"], hexpand=True, ellipsize=Pango.EllipsizeMode.END, max_width_chars=26))
+        if network["secure"]:
+            box.append(Gtk.Image.new_from_icon_name("network-wireless-encrypted-symbolic"))
+        box.append(Gtk.Image.new_from_icon_name("network-wireless-signal-%s-symbolic"
+                                                % docklib.signal_level(network["signal"])))
+        row.set_child(box)
+        return row
+
+    def _join(self, network):
+        if network["active"]:
+            return
+        if network["enterprise"]:  # needs a user name and more: the full network editor
+            self._leave("uwsm app -- nm-connection-editor")
+            return
+        if network["known"]:
+            self._connect_wifi(network, ["nmcli", "--wait", "30", "connection", "up", "id", network["ssid"]])
+        elif network["secure"]:
+            self._wifi_ask(network)
+        else:
+            self._connect_wifi(network, ["nmcli", "--wait", "30", "device", "wifi", "connect", network["ssid"]])
+
+    def _connect_wifi(self, network, argv):
         page = self.pages["wifi"]
+        ssid = network["ssid"]
         page["spinner"].start()
-        page["note"].set_label("Connecting to %s…" % ssid)
+        page["note"].set_label("Connecting to “%s”…" % ssid)
 
         def done(ok, _out, err):
             page["spinner"].stop()
-            page["note"].set_label("Connected to %s." % ssid if ok else
-                                   "Could not connect to %s. %s" % (ssid, err.strip().replace("Error: ", "")))
+            if ok:
+                page["note"].set_label("")
+            else:
+                if not network["known"]:  # do not keep a network that was saved with a wrong password
+                    command(["nmcli", "connection", "delete", "id", ssid])
+                wrong = "secrets" in err.lower() or "password" in err.lower() or "802.1x" in err.lower()
+                if network["secure"] and not network["known"] and wrong:
+                    self._wifi_ask(network, "The password is incorrect. Try again.")
+                    page["note"].set_label("")
+                else:
+                    page["note"].set_label("Could not join “%s”. %s" % (ssid, err.strip().replace("Error: ", "")))
             self._scan("no")
             self.status_changed()
 
-        # a network that needs a password brings up NetworkManager's own password window
-        command(["nmcli", "device", "wifi", "connect", ssid], done)
+        command(argv, done)
 
     def _bluetooth_page(self):
         page = self._list_page("Bluetooth devices", "Bluetooth Settings…", "uwsm app -- blueman-manager",

@@ -283,8 +283,19 @@ def parse_wifi(output):
         used, signal, security, ssid = parts[0] == "*", int(parts[1] or 0), parts[2], parts[3]
         old = best.get(ssid)
         if old is None or (used, signal) > (old["active"], old["signal"]):
-            best[ssid] = {"ssid": ssid, "signal": signal, "secure": security not in ("", "--"), "active": used}
+            best[ssid] = {"ssid": ssid, "signal": signal, "secure": security not in ("", "--"), "active": used,
+                          "enterprise": "802.1X" in security}
     return sorted(best.values(), key=lambda n: (not n["active"], -n["signal"], n["ssid"].lower()))
+
+
+def parse_saved_wifi(output):
+    """Names of the saved Wi-Fi networks from `nmcli -t -f NAME,TYPE connection show`."""
+    names = set()
+    for line in output.splitlines():
+        parts = split_terse(line)
+        if len(parts) >= 2 and parts[1] in ("802-11-wireless", "wifi"):
+            names.add(parts[0])
+    return names
 
 
 def parse_devices(output):

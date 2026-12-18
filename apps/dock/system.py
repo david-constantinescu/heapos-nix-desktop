@@ -272,7 +272,7 @@ class Level:
 
 
 LEVELS = {
-    "display": Level(_light_read(LIGHTS, "*", "display-brightness-symbolic"), _light_set(LIGHTS, "*", 1)),
+    "display": Level(_light_read(LIGHTS, "*", "display-brightness-symbolic"), _light_set(LIGHTS, "*", 0)),
     "keyboard": Level(_light_read(LEDS, "*kbd_backlight*", "keyboard-brightness-symbolic"),
                       _light_set(LEDS, "*kbd_backlight*", 0)),
     "sound": Level(_volume_read(SINK, docklib.volume_icon), _volume_set(SINK),
