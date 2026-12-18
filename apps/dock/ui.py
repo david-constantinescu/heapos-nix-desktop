@@ -382,9 +382,12 @@ class Dock(Adw.Application):
                 top = Gtk.Label(label=note["summary"] or note["app"], xalign=0, wrap=True, max_width_chars=34)
                 top.add_css_class("heading")
                 card.append(top)
-                if note["body"]:
-                    card.append(Gtk.Label(label=note["body"], xalign=0, wrap=True, max_width_chars=34, lines=3,
-                                          ellipsize=Pango.EllipsizeMode.END))
+                detail = note["body"] or note["app"]
+                if detail and detail != top.get_label():
+                    line = Gtk.Label(label=detail, xalign=0, wrap=True, max_width_chars=34, lines=3,
+                                     ellipsize=Pango.EllipsizeMode.END)
+                    line.add_css_class("dim-label")
+                    card.append(line)
                 self.note_list.append(card)
 
         command(["makoctl", "history"], show)
