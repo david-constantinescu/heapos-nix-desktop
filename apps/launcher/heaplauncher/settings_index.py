@@ -2,6 +2,7 @@
 
 # (key, title, page title, page, keywords)
 ENTRIES = [
+    ('adblock', 'Block ads and trackers', 'Ad Blocker', 'adblock', ('ad blocker', 'adblock', 'ads', 'tracking', 'malware', 'dns')),
     ('wallpaper', 'Wallpaper', 'Appearance', 'appearance', ('background', 'picture', 'desktop picture')),
     ('accent', 'Accent colour', 'Appearance', 'appearance', ('color', 'highlight', 'blue', 'theme colour')),
     ('dark-mode', 'Dark or light appearance', 'Appearance', 'appearance', ('dark mode', 'night', 'light mode')),
@@ -41,7 +42,7 @@ ENTRIES = [
     ('spacing', 'Space between windows', 'Windows & Animations', 'windows', ('gaps', 'margins', 'the gap around and between windows')),
     ('rounding', 'Window corners', 'Windows & Animations', 'windows', ('rounded corners', 'how round the corners are')),
     ('blur', 'Blur behind windows', 'Windows & Animations', 'windows', ('transparency', 'glass', 'frosted', 'frosted glass where windows are see-through (slower on older graphics)')),
-    ('shadows', 'Window shadows', 'Windows & Animations', 'windows', ('shadow', 'a soft shadow under every window')),
+    ('shadows', 'Window shadows', 'Windows & Animations', 'windows', ('shadow', 'a soft shadow under every window (slower on older graphics)')),
     ('lock_after', 'Lock the screen after', 'Energy', 'energy', ('lock', 'screen lock', 'asks for your password to come back')),
     ('display_off_after', 'Turn the display off after', 'Energy', 'energy', ('screen off', 'screen timeout', 'dim', 'saves power while you are away')),
     ('sleep_after', 'Put the computer to sleep after', 'Energy', 'energy', ('suspend', 'sleep', 'it wakes when you press a key')),

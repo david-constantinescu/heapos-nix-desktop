@@ -344,7 +344,7 @@ class StoreWindow(Adw.ApplicationWindow):
 
     def confirm_remove(self, app, source):
         text = "It will be removed from this computer. Your own files stay."
-        if source.kind == "nix":
+        if source.kind in ("nix", "included"):
             text += " HeapOS will ask for your password%s." % ("" if system.FEDORA else " and rebuild the system")
         dialog = Adw.AlertDialog(heading="Remove %s?" % app.name, body=text)
         dialog.add_response("cancel", "Cancel")
@@ -491,6 +491,8 @@ class StoreWindow(Adw.ApplicationWindow):
         """A function that starts the app, or None if it has no window to open."""
         if source.kind == "flathub":
             return lambda: self._launch(app.name, ["flatpak", "run", app.flathub])
+        if source.kind == "web":
+            return lambda: self._launch(app.name, ["heap-webapp", app.web])
         entry = self.state.desktop_entry(app, source.kind) if self.state else None
         return (lambda: self.open_entry(entry)) if entry else None
 

@@ -22,7 +22,7 @@ if not ok2 or type(options) ~= "table" then options = {} end
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
 hl.env("XCURSOR_THEME", "Adwaita")
-hl.env("XCURSOR_SIZE", "24")
+hl.env("XCURSOR_SIZE", "18")
 
 -- the USB stick: the installer opens by itself, nothing locks, no first-boot guide
 local live = io.open("/etc/heap-live", "r")
@@ -61,7 +61,7 @@ hl.config({
   },
   decoration = {
     rounding = options.rounding or 10, blur = { enabled = options.blur == true, size = 3, passes = 1 },
-    shadow = { enabled = options.shadows ~= false, range = 14, render_power = 3, color = "rgba(00000099)", color_inactive = "rgba(00000044)" },
+    shadow = { enabled = options.shadows == true, range = 14, render_power = 3, color = "rgba(00000099)", color_inactive = "rgba(00000044)" },
   },
   animations = { enabled = options.animations ~= false },
   input = {
@@ -84,7 +84,7 @@ hl.config({
 -- Window animations as on macOS: a window grows in from just under its size while it fades in, and shrinks
 -- slightly as it leaves; the search panel and menus fade in a hair faster; spaces slide.
 -- "animation_speed" (Settings > Windows and Animations) scales every duration: 0.5 is twice as fast.
-local pace = tonumber(options.animation_speed) or 0.75
+local pace = tonumber(options.animation_speed) or 0.5
 local function ms(n) return n * pace end
 hl.curve("mac",       { type = "bezier", points = { { 0.25, 0.1 },  { 0.25, 1 } } })       -- ease, the macOS default
 hl.curve("macOut",    { type = "bezier", points = { { 0.16, 1 },    { 0.3, 1 } } })        -- opening: quick start, soft landing
@@ -132,7 +132,13 @@ run(m .. " + SHIFT + V", "heap-clipboard")
 run("Print", "heap-screenshot")
 run(m .. " + SHIFT + S", "heap-screenshot area")
 run(m .. " + Q", dock("quit-app")) -- as Cmd+Q: the whole app
+run("CTRL + Q", dock("quit-app")) -- the same, for every app
+-- Ctrl+W is left to the apps: they close their tab or window with it (the terminal is set to in its settings)
 hl.bind(m .. " + W", hl.dsp.window.close()) -- as Cmd+W: this window
+-- Super+1..9: that app on the dock; pressed again, its next window
+for i = 1, 9 do
+  run(m .. " + " .. i, dock("open-number " .. i))
+end
 hl.bind(m .. " + F", hl.dsp.window.fullscreen())
 hl.bind(m .. " + V", hl.dsp.window.float({ action = "toggle" }))
 -- switching apps as on a Mac: hold Alt or Super, press Tab, let go. ` cycles one app's windows

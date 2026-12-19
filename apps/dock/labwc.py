@@ -1,10 +1,9 @@
 """Talking to labwc (HeapOS Lite): the window list, its changes, and the few things the dock asks it to do.
 
 Same interface as hypr.py. labwc has no socket of its own for this; it speaks the wlr-foreign-toplevel
-protocol, which two small programs read: `lswt` lists the windows (and with -w keeps telling), `wlrctl`
-focuses and closes one. A window has no number there, so its address is "app id, a tab, its title".
+protocols, which two small programs read: `lswt` lists the windows (and with -w keeps telling), `wlrctl`
+says which one is active, focuses and closes one. A window has no number there, so its address is "app id, a tab, its title".
 """
-import json
 import os
 import re
 import subprocess
@@ -13,34 +12,20 @@ from gi.repository import GLib
 
 from docklib import SAFE_ID
 
-LIST = ["lswt", "-j"]
-WATCH = ["lswt", "-w", "-j"]
+LIST = ["lswt", "-c", "ait"]  # app id, identifier, title: one line each, comma between (the title last: it may hold commas)
+WATCH = ["lswt", "-w"]  # prints a line for every change; `-w -j` does not exist
 SEP = "\t"
 
 
 def parse_list(text):
-    """lswt -j output (one JSON document, or one per change when watching) -> [{app id, title, activated, ...}]."""
+    """lswt -c ait output -> [{app, id, title, activated, minimized}]. (`lswt -j` prints an unquoted identifier,
+    which is not JSON, and neither output says which window is active: see active().)"""
     out = []
-    decoder = json.JSONDecoder()
-    text = text.strip()
-    last = []
-    while text:  # in watch mode the output is several documents, one after the other: the last is the current list
-        try:
-            doc, end = decoder.raw_decode(text)
-        except ValueError:
-            break
-        last = doc.get("toplevels", []) if isinstance(doc, dict) else doc
-        text = text[end:].lstrip()
-    for item in last or []:
-        if not isinstance(item, dict):
+    for line in text.splitlines():
+        parts = line.split(",", 2)
+        if len(parts) < 3:
             continue
-        state = item.get("state") or {}
-        out.append({
-            "app": str(item.get("app-id") or item.get("app_id") or ""),
-            "title": str(item.get("title") or ""),
-            "activated": bool(state.get("activated", item.get("activated", False))),
-            "minimized": bool(state.get("minimized", item.get("minimized", False))),
-        })
+        out.append({"app": parts[0], "id": parts[1], "title": parts[2], "activated": False, "minimized": False})
     return out
 
 
@@ -91,12 +76,28 @@ def to_clients(windows, history=_history):
     return clients
 
 
+def active(windows, run=subprocess.run):
+    """Marks the window that has the keyboard: wlrctl can only be asked "is this one active?", so one question each."""
+    for w in windows:
+        if not w["app"]:
+            continue
+        try:
+            done = run(["wlrctl", "toplevel", "find", *_selector(address(w["app"], w["title"])), "state:active"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        except (OSError, subprocess.TimeoutExpired):
+            return windows
+        w["activated"] = done.returncode == 0
+        if w["activated"]:
+            break  # only one window has the keyboard
+    return windows
+
+
 def clients():
     try:
         done = subprocess.run(LIST, capture_output=True, text=True, timeout=3)
     except (OSError, subprocess.TimeoutExpired):
         return []
-    return to_clients(parse_list(done.stdout))
+    return to_clients(active(parse_list(done.stdout)))
 
 
 def _ctl(*args):
@@ -148,16 +149,17 @@ def run(command):
 
 
 class Events:
-    """Calls changed() shortly after windows open, close or get focus: when `lswt -w` prints, or every two seconds."""
+    """Calls changed() shortly after windows open or close: when `lswt -w` prints, or every three seconds. (Focus changes
+    do not make lswt print: the dock's own two-second look and its clicks catch those.)"""
 
     def __init__(self, changed, env=os.environ):
         self.changed = changed
         self.pending = None
         self.channel = None
+        GLib.timeout_add_seconds(3, self._poll)  # focus changes make no line: look every three seconds as well
         try:
             self.process = subprocess.Popen(WATCH, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
         except OSError:
-            GLib.timeout_add_seconds(2, self._poll)
             return
         os.set_blocking(self.process.stdout.fileno(), False)
         GLib.io_add_watch(self.process.stdout.fileno(), GLib.PRIORITY_DEFAULT,
@@ -174,8 +176,7 @@ class Events:
             data = b""
         if data is None:
             return True
-        if not data:  # lswt ended: fall back to looking
-            GLib.timeout_add_seconds(2, self._poll)
+        if not data:  # lswt ended: only the slow look is left
             return False
         if self.pending is None:
             self.pending = GLib.timeout_add(60, self._fire)

@@ -8,7 +8,7 @@ CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog
 
 class App:
     def __init__(self, id, name, summary="", category=None, nix=None, flathub=None,
-                 icon=None, keywords="", website=None):
+                 icon=None, keywords="", website=None, remote="flathub", web=None):
         self.id = id
         self.name = name
         self.summary = summary
@@ -18,13 +18,16 @@ class App:
         self.icon = icon
         self.keywords = keywords
         self.website = website  # apps that are not in any package source: a page to get them from
+        self.remote = remote    # the Flatpak repository the flathub id lives in
+        self.web = web          # a website that gets a window of its own (apps/webapp)
 
     def __repr__(self):
         return "App(%r)" % self.id
 
 
 class Category:
-    def __init__(self, id, name, icon):
+    def __init__(self, id, name, icon, apps=()):
+        self.apps = list(apps)  # a collection lists its apps; other categories are the apps that name them
         self.id = id
         self.name = name
         self.icon = icon
@@ -56,6 +59,9 @@ class Catalog:
         return self._by_flathub.get(flathub_id)
 
     def in_category(self, category_id):
+        listed = next((c.apps for c in self.categories if c.id == category_id), [])
+        if listed:  # a collection, in the order it lists them
+            return [self._by_id[i] for i in listed if i in self._by_id]
         return sorted((a for a in self.apps if a.category == category_id),
                       key=lambda a: a.name.lower())
 

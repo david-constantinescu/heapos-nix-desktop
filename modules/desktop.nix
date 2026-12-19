@@ -86,7 +86,7 @@ let
     alias_icon com.github.johnfactotum.Foliate books org.gnome.Books
   '';
 in {
-  imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./login.nix ./store.nix ./theme.nix ./welcome.nix ];
+  imports = [ ./peripherals.nix ./nvidia.nix ./launcher.nix ./login.nix ./store.nix ./theme.nix ./welcome.nix ./adblock.nix ./web.nix ];
 
   # The app grid and search, as tidy as a Mac's: tools that Settings or the dock already reach are
   # left out (gvim is not even installed), and two apps go by the names the dock gives them.
@@ -98,7 +98,8 @@ in {
       chmod u+w "$f"
     }
     for id in vim gvim uuctl hp-uiscan hplip nixos-manual nm-connection-editor nwg-displays \
-              blueman-manager org.pulseaudio.pavucontrol; do
+              blueman-manager blueman-adapters org.pulseaudio.pavucontrol gtk3-demo gtk3-icon-browser \
+              gtk3-widget-factory cups appimage-run htop; do
       if entry $id; then sed -i -e '/^NoDisplay=/d' -e 's/^\[Desktop Entry\]$/&\nNoDisplay=true/' "$f"; fi
     done
     # short lower-case app names, the same in the bar, the app grid and search
@@ -113,14 +114,17 @@ in {
   # no close, minimise or maximise buttons in apps that draw their own window frame
   programs.dconf.profiles.user.databases = [
     { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
-    { settings."org/gnome/desktop/interface" = { icon-theme = "HeapOS"; clock-format = "12h"; }; }
+    { settings."org/gnome/desktop/interface" = { icon-theme = "HeapOS"; clock-format = "12h"; cursor-size = lib.gvariant.mkInt32 18; }; }
     { settings."org/gtk/settings/file-chooser".clock-format = "12h"; }
     { settings."org/gtk/gtk4/settings/file-chooser".clock-format = "12h"; }
+    { settings."org/gnome/Ptyxis/Shortcuts".close-tab = "<ctrl>w"; }   # Ctrl+W closes a tab, as everywhere else
   ];
 
   # Apple keyboards: F1 to F12 are ordinary keys, Fn gives brightness, volume and the rest.
   # (Other laptops choose this in their firmware setup, usually called "Fn lock".)
   boot.extraModprobeConfig = "options hid_apple fnmode=2";
+  # the same on Lenovo laptops, which have the switch in the system: their "Fn lock" on
+  systemd.tmpfiles.rules = [ "w /sys/bus/platform/devices/VPC2004:*/fn_lock - - - - 1" ];
   # Fn + F is full screen: the compositor never sees Fn, so keyd turns the pair into Super + F
   services.keyd = {
     enable = true;
@@ -200,6 +204,9 @@ in {
   environment.etc."xdg/hypr/hyprland.lua".source = ../desktop/hyprland.lua;
   environment.etc."xdg/hypr/hypridle.conf".source = ../desktop/hypridle.conf;
   environment.etc."xdg/hypr/hyprlock.conf".source = ../desktop/hyprlock.conf;
+  # a starter file for personal desktop settings, copied once and never overwritten
+  environment.etc."xdg/heap/hyprland-user.lua".source = ../desktop/hyprland-user.lua;
+  systemd.user.tmpfiles.rules = [ "C %h/.config/heap/hyprland.lua 0644 - - - /etc/xdg/heap/hyprland-user.lua" ];
   environment.systemPackages = [ power screenshot clipboard apps super dock icons pkgs.yaru-theme ] ++ (with pkgs; [
     nwg-drawer gtk3 fuzzel mako swaybg swayosd hypridle
     brightnessctl playerctl hyprsunset hyprpicker wf-recorder networkmanagerapplet pavucontrol udiskie cliphist wl-clipboard

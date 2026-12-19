@@ -5,6 +5,7 @@ import os
 import subprocess
 
 FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
+PREINSTALLED = os.environ.get("HEAP_PREINSTALLED", "/etc/heapos/preinstalled.json")
 
 
 class Paths:
@@ -14,6 +15,7 @@ class Paths:
         self.flake_lock = "/etc/heap/flake.lock"
         self.machine = "/etc/heap/local/machine.json"
         self.manifest = "/etc/xdg/heap/store.json"
+        self.web_dir = os.path.join(home, ".local/share/applications")
         self.apps_dir = "/usr/share/applications" if FEDORA else "/run/current-system/sw/share/applications"
         self.theme_user = os.path.join(home, ".config/heap/theme.json")
         self.theme_default = "/etc/xdg/heap/theme.json"
@@ -42,6 +44,27 @@ def read_added(paths):
     """nixpkgs attributes the user added, and a problem message if unreadable."""
     value, problem = read_json(paths.packages, [])
     return [item for item in value if isinstance(item, str)], problem
+
+
+def web_apps(paths):
+    """Ids of the web apps in this person's app grid (written by heap-webapp --add)."""
+    try:
+        names = os.listdir(paths.web_dir)
+    except OSError:
+        return []
+    return [n[len("org.heapos.Web."):-len(".desktop")].replace("_", "-")
+            for n in names if n.startswith("org.heapos.Web.") and n.endswith(".desktop")]
+
+
+def can_remove(app):
+    """Whether an app HeapOS came with can be uninstalled."""
+    if FEDORA:
+        return bool(app.nix)  # here App.nix is the RPM name
+    try:
+        with open(PREINSTALLED, encoding="utf-8") as handle:
+            return app.nix in json.load(handle)
+    except (OSError, ValueError):
+        return False
 
 
 def read_manifest(paths):

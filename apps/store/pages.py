@@ -207,13 +207,15 @@ class DetailPage(Page):
         group = Adw.PreferencesGroup(title="Details")
         if source:
             names = {"included": "Included with HeapOS", "nix": "Fedora" if system.FEDORA else "Nix (nixpkgs)",
-                     "flathub": "Flathub"}
+                     "flathub": "Flathub", "web": "Website in its own window"}
             group.add(widgets.row("Source", names[source.kind]))
             if source.kind == "flathub":
                 found = win.state.flatpaks.get(app.flathub)
                 if found and found["version"]:
                     group.add(widgets.row("Installed version", found["version"]))
-        if source and source.kind == "flathub" or not app.nix:
+        if app.web:
+            pass
+        elif source and source.kind == "flathub" or not app.nix:
             group.add(widgets.row("App ID", app.flathub or ""))
         else:
             group.add(widgets.row("Package", app.nix))
@@ -286,8 +288,10 @@ class DetailPage(Page):
             note = ("Installing asks for your password and takes a moment." if system.FEDORA else
                     "Installing with Nix asks for your password, rebuilds the system "
                     "and can take a few minutes.")
-        elif source.kind == "included":
+        elif source.kind == "included" and not source.removable:
             note = "This app is part of HeapOS, so it can't be removed here."
+        elif source.kind == "included":
+            note = "This app came with HeapOS. You can remove it and install it again whenever you like."
         if note:
             box.append(widgets.label(note, "caption", "dim-label", wrap=True))
         return source
@@ -323,6 +327,14 @@ class InstalledPage(Page):
 
         included = Adw.PreferencesGroup(title="Included with HeapOS",
                                         description="These come with the system.")
+        # which of these windows belong to an app that can be uninstalled
+        removable = {}
+        for app_id in win.state.included:
+            app = win.catalog.get(app_id)
+            if app and system.can_remove(app):
+                found = win.state.desktop_entry(app, "included")
+                if found:
+                    removable[found.id] = (app, win.state.sources(app)[0])
         for entry in win.state.included_entries():
             item = widgets.row(entry.name, entry.comment)
             item.set_subtitle_lines(1)
@@ -335,6 +347,10 @@ class InstalledPage(Page):
             item.add_prefix(image)
             item.add_suffix(widgets.badge("Included"))
             item.add_suffix(widgets.button("Open", lambda e=entry: win.open_entry(e)))
+            if entry.id in removable:
+                app, source = removable[entry.id]
+                item.add_suffix(widgets.button("Remove", lambda a=app, s=source: win.confirm_remove(a, s),
+                                               "destructive-action"))
             included.add(item)
         box.append(included)
         return box

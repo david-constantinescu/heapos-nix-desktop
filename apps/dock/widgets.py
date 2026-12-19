@@ -1,6 +1,8 @@
 """Small drawn pieces of the dock."""
 import math
 import os
+import shutil
+import time
 
 from gi.repository import GLib, Gtk, Pango, PangoCairo
 
@@ -260,3 +262,83 @@ def icon_button(icon, label, clicked, *classes):
         button.add_css_class(name)
     button.connect("clicked", lambda _b: clicked())
     return button
+
+
+class Hardware(Gtk.MenuButton):
+    """Processor, memory and network speed at a glance; the rest one click away."""
+
+    def __init__(self):
+        super().__init__(valign=Gtk.Align.CENTER)
+        self.add_css_class("hardware")
+        # HeapOS's own chip and memory stick: icon themes have neither
+        Gtk.IconTheme.get_for_display(self.get_display()).add_search_path(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons"))
+        box = Gtk.Box(spacing=8)
+        self.short = {}
+        # the network label is wide enough for "↓999K ↑999K", so the bar never shifts
+        for key, icon, width in (("cpu", "heap-cpu-symbolic", 4),
+                                 ("memory", "heap-memory-symbolic", 4), ("net", None, 11)):
+            part = Gtk.Box(spacing=4)
+            if icon:
+                part.append(Gtk.Image.new_from_icon_name(icon))
+            value = Gtk.Label(width_chars=width, xalign=0)
+            value.add_css_class("numeric")
+            part.append(value)
+            box.append(part)
+            self.short[key] = (part, value)
+        self.set_child(box)
+        self.set_tooltip_text("Processor, memory, network download and upload")
+        self.update_property([Gtk.AccessibleProperty.LABEL], ["Hardware"])
+
+        grid = Gtk.Grid(row_spacing=8, column_spacing=24, margin_top=10, margin_bottom=10,
+                        margin_start=12, margin_end=12)
+        self.rows = {}
+        for number, (key, name) in enumerate((("cpu", "Processor"), ("temp", "Temperature"), ("fan", "Fan"),
+                                              ("memory", "Memory"), ("swap", "Swap"), ("disk", "Disk"),
+                                              ("down", "Download"), ("up", "Upload"), ("load", "Load"),
+                                              ("uptime", "On for"))):
+            label = Gtk.Label(label=name, xalign=0)
+            label.add_css_class("dim-label")
+            value = Gtk.Label(xalign=1, hexpand=True, width_chars=18)
+            value.add_css_class("numeric")
+            grid.attach(label, 0, number, 1, 1)
+            grid.attach(value, 1, number, 1, 1)
+            self.rows[key] = (label, value)
+        self.popover = Gtk.Popover(child=grid)
+        self.set_popover(self.popover)
+        self.times, self.net, self.at = docklib.cpu_times(), docklib.net_bytes(), time.monotonic()
+        self.tick()
+        GLib.timeout_add_seconds(2, self.tick)
+
+    def show_row(self, key, text):
+        for widget in self.rows[key]:
+            widget.set_visible(text is not None)
+        self.rows[key][1].set_label(text or "")
+
+    def tick(self):
+        times, net, now = docklib.cpu_times(), docklib.net_bytes(), time.monotonic()
+        load = docklib.cpu_percent(self.times, times)
+        rate = [max(0, b - a) / max(0.1, now - self.at) for a, b in zip(self.net, net)]
+        self.times, self.net, self.at = times, net, now
+        memory, degrees = docklib.memory(), docklib.temperature()
+        self.short["cpu"][1].set_label("%d%%" % load)
+        self.short["memory"][1].set_label("%d%%" % round(100 * memory["used"] / max(1, memory["total"])))
+        self.short["net"][1].set_label("\u2193%s \u2191%s" % tuple(map(docklib.rate_text, rate)))
+        if self.popover.get_visible() or not self.rows["cpu"][1].get_label():
+            size = docklib.size_text
+            disk = shutil.disk_usage("/")
+            spinning = docklib.fans()
+            self.show_row("cpu", "%d%% of %d cores" % (load, os.cpu_count() or 1))
+            self.show_row("temp", None if degrees is None else "%d \u00b0C" % degrees)
+            self.show_row("fan", "%d rpm" % max(spinning) if spinning else None)
+            self.show_row("memory", "%s of %s" % (size(memory["used"]), size(memory["total"])))
+            self.show_row("swap", "%s of %s" % (size(memory["swap_used"]), size(memory["swap_total"]))
+                          if memory["swap_total"] else None)
+            self.show_row("disk", "%s free of %s" % (size(disk.free), size(disk.total)))
+            self.show_row("down", size(rate[0]) + "/s")
+            self.show_row("up", size(rate[1]) + "/s")
+            self.show_row("load", "%.2f  %.2f  %.2f" % os.getloadavg())
+            up = int(time.clock_gettime(time.CLOCK_BOOTTIME))
+            days, hours, minutes = up // 86400, up // 3600 % 24, up // 60 % 60
+            self.show_row("uptime", ("%d d " % days if days else "") + "%d h %02d min" % (hours, minutes))
+        return True

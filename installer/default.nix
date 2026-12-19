@@ -77,7 +77,7 @@ in {
     pkgs.nautilus
     pkgs.ptyxis
     pkgs.gnome-text-editor
-    disko.packages.x86_64-linux.disko
+    disko.packages.${pkgs.stdenv.hostPlatform.system}.disko
     app
     engine
     remote
@@ -97,7 +97,7 @@ in {
   services.logind.settings.Login = { HandleLidSwitch = "ignore"; HandleLidSwitchExternalPower = "ignore"; };
   systemd.sleep.settings.Sleep = { AllowSuspend = "no"; AllowHibernation = "no"; AllowHybridSleep = "no"; AllowSuspendThenHibernate = "no"; };
 
-  image.baseName = lib.mkForce "heap-live-${config.system.nixos.release}-x86_64";
+  image.baseName = lib.mkForce "heap-live-${config.system.nixos.release}-${pkgs.stdenv.hostPlatform.uname.processor}";
   # scripts/install.sh refuses to erase a drive carrying this label
   isoImage.volumeID = lib.mkForce "HEAP_INSTALL";
   # much quicker to build than the default, and quicker to run from a stick

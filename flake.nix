@@ -24,6 +24,12 @@
           specialArgs = { inherit self disko; };
           modules = [ ./installer ];
         };
+        # the same stick for 64-bit ARM computers that boot by UEFI (not Apple Silicon Macs)
+        installer-aarch64 = nixpkgs.lib.nixosSystem {
+          system = "aarch64-linux";
+          specialArgs = { inherit self disko; };
+          modules = [ ./installer ];
+        };
       };
     };
 }

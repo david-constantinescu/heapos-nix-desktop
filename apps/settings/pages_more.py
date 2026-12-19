@@ -1,4 +1,5 @@
 """The pages that come from options.py, and the Storage and Default Apps pages."""
+import json
 import os
 import shutil
 
@@ -272,7 +273,86 @@ class DefaultsPage(Page):
         self.window.toast("%s now opens with %s" % (title, apps[index].get_display_name().lower()))
 
 
+# ---------------------------------------------------------------- ad blocker
+
+class AdblockPage(Page):
+    """The system-wide ad blocker (scripts/heap-adblock)."""
+    LEVELS = (("light", "Light"), ("normal", "Normal"), ("strict", "Strict"))
+
+    def build(self):
+        self.updating = True
+        main = self.group("For the whole computer",
+                          "Blocks advertising, tracking and malware addresses in every app. "
+                          "In Firefox, uBlock Origin and SponsorBlock also take care of video ads and sponsor parts.")
+        self.enabled = Adw.SwitchRow(title="Block ads and trackers")
+        self.enabled.connect("notify::active", lambda *_a: self.change("on" if self.enabled.get_active() else "off"))
+        main.add(self.enabled)
+        self.level = Adw.ComboRow(title="How much to block",
+                                  subtitle="Strict may break a few websites",
+                                  model=Gtk.StringList.new([title for _key, title in self.LEVELS]))
+        self.level.connect("notify::selected", lambda *_a: self.change("level", self.LEVELS[self.level.get_selected()][0]))
+        main.add(self.level)
+        self.list = row("Block list", "…", push_button("Update now", lambda: self.change("update")))
+        main.add(self.list)
+        self.lists = {}
+        for key, title, about in (("allow", "Allowed addresses", "Never blocked, for a site that stops working"),
+                                  ("block", "Blocked addresses", "Your own, on top of the list")):
+            group = self.group(title, about)
+            entry = Adw.EntryRow(title="Add an address, such as example.com", show_apply_button=True)
+            entry.connect("apply", self.add, key)
+            group.add(entry)
+            self.lists[key] = (group, [])
+        self.updating = False
+
+    def add(self, entry, key):
+        name = entry.get_text().strip().lower()
+        if name:
+            entry.set_text("")
+            self.change(key, name)
+
+    def change(self, *arguments):
+        if self.updating:
+            return
+        self.widget.set_sensitive(False)
+        pkexec = "/run/wrappers/bin/pkexec" if os.path.exists("/run/wrappers/bin/pkexec") else "pkexec"
+
+        def done(ok, _out, _err):
+            self.widget.set_sensitive(True)
+            self.refresh()
+
+        self.window.command([pkexec, "heap-adblock", *arguments], done, "The ad blocker was not changed", timeout=300)
+
+    def refresh(self):
+        def done(ok, out, _err):
+            try:
+                values = json.loads(out) if ok else None
+            except ValueError:
+                values = None
+            self.widget.set_sensitive(values is not None)
+            if values is None:
+                self.list.set_subtitle("The ad blocker is not installed on this computer")
+                return
+            self.updating = True
+            self.enabled.set_active(values["enabled"])
+            self.level.set_selected([key for key, _title in self.LEVELS].index(values["level"]))
+            when = GLib.DateTime.new_from_unix_local(values["updated"]).format("%e %B") if values["updated"] else None
+            self.list.set_subtitle("{:,} addresses, updated {}".format(values["count"], when.strip())
+                                   if when else "Not downloaded yet. It downloads shortly after start-up.")
+            for key, (group, rows) in self.lists.items():
+                for old in rows:
+                    group.remove(old)
+                rows.clear()
+                for name in values[key]:
+                    remove = push_button("Remove", lambda n=name, k=key: self.change("un" + k, n))
+                    rows.append(row(name, "", remove))
+                    group.add(rows[-1])
+            self.updating = False
+
+        self.window.command(["heap-adblock", "status"], done)
+
+
 PAGE_TYPES = {name: options_page(name) for name, _t, _i, _a in options.PAGES}
 PAGE_TYPES["privacy"] = PrivacyPage
 PAGE_TYPES["storage"] = StoragePage
 PAGE_TYPES["defaults"] = DefaultsPage
+PAGE_TYPES["adblock"] = AdblockPage

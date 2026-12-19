@@ -1,0 +1,67 @@
+{
+ "icloud-notes": {
+  "name": "Apple Notes",
+  "comment": "Your iCloud notes",
+  "url": "https://www.icloud.com/notes/"
+ },
+ "icloud-reminders": {
+  "name": "Apple Reminders",
+  "comment": "Your iCloud reminders",
+  "url": "https://www.icloud.com/reminders/"
+ },
+ "icloud-calendar": {
+  "name": "Apple Calendar",
+  "comment": "Your iCloud calendar",
+  "url": "https://www.icloud.com/calendar/"
+ },
+ "icloud-contacts": {
+  "name": "Apple Contacts",
+  "comment": "Your iCloud contacts",
+  "url": "https://www.icloud.com/contacts/"
+ },
+ "icloud-mail": {
+  "name": "iCloud Mail",
+  "comment": "Your iCloud email",
+  "url": "https://www.icloud.com/mail/"
+ },
+ "icloud-photos": {
+  "name": "iCloud Photos",
+  "comment": "Your iCloud photo library",
+  "url": "https://www.icloud.com/photos/"
+ },
+ "icloud-drive": {
+  "name": "iCloud Drive",
+  "comment": "Your iCloud files",
+  "url": "https://www.icloud.com/iclouddrive/"
+ },
+ "apple-find-my": {
+  "name": "Find My",
+  "comment": "Find your Apple devices",
+  "url": "https://www.icloud.com/find/"
+ },
+ "iwork-pages": {
+  "name": "Pages",
+  "comment": "Apple Pages on iCloud",
+  "url": "https://www.icloud.com/pages/"
+ },
+ "iwork-numbers": {
+  "name": "Numbers",
+  "comment": "Apple Numbers on iCloud",
+  "url": "https://www.icloud.com/numbers/"
+ },
+ "iwork-keynote": {
+  "name": "Keynote",
+  "comment": "Apple Keynote on iCloud",
+  "url": "https://www.icloud.com/keynote/"
+ },
+ "apple-maps": {
+  "name": "Apple Maps",
+  "comment": "Apple's maps",
+  "url": "https://maps.apple.com/"
+ },
+ "apple-podcasts": {
+  "name": "Apple Podcasts",
+  "comment": "Apple's podcasts",
+  "url": "https://podcasts.apple.com/"
+ }
+}

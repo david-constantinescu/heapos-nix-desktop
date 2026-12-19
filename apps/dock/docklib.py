@@ -155,6 +155,11 @@ def dock_items(groups, seen):
     return list(seen)
 
 
+def numbered(items, number):
+    """The app at place 1, 2, 3... on the bar, or None when there is none there."""
+    return items[number - 1] if 1 <= number <= len(items) else None
+
+
 def dots(windows):
     return min(len(windows), 4)
 
@@ -380,6 +385,91 @@ def battery(root="/sys/class/power_supply"):
         return {"percent": max(0, min(100, percent)), "charging": status == "Charging",
                 "full": status == "Full", "seconds": seconds}
     return None
+
+
+# ---- the hardware quick look
+
+def _text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+    except OSError:
+        return ""
+
+
+def cpu_times(proc="/proc"):
+    """(busy, total) processor time so far; two readings give the load between them."""
+    fields = [int(x) for x in _text(os.path.join(proc, "stat")).split("\n", 1)[0].split()[1:9]]
+    if len(fields) < 5:
+        return 0, 0
+    return sum(fields) - fields[3] - fields[4], sum(fields)
+
+
+def cpu_percent(before, after):
+    total = after[1] - before[1]
+    return round(100 * (after[0] - before[0]) / total) if total > 0 else 0
+
+
+def memory(proc="/proc"):
+    """{"used", "total", "swap_used", "swap_total"} in bytes."""
+    values = {}
+    for line in _text(os.path.join(proc, "meminfo")).splitlines():
+        name, _, rest = line.partition(":")
+        if rest.split():
+            values[name] = int(rest.split()[0]) * 1024
+    total, swap = values.get("MemTotal", 0), values.get("SwapTotal", 0)
+    return {"used": total - values.get("MemAvailable", total), "total": total,
+            "swap_used": swap - values.get("SwapFree", swap), "swap_total": swap}
+
+
+def temperature(root="/sys/class/hwmon"):
+    """The processor's temperature in degrees, or None."""
+    for folder in sorted(glob.glob(os.path.join(root, "hwmon*"))):
+        if _word(os.path.join(folder, "name")) not in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "cpu_thermal_zone"):
+            continue
+        read = [_number(path) for path in glob.glob(os.path.join(folder, "temp*_input"))]
+        read = [value for value in read if value is not None]
+        if read:
+            return round(max(read) / 1000)
+    return None
+
+
+def fans(root="/sys/class/hwmon"):
+    """Speeds of the fans that report one, in turns per minute."""
+    found = (_number(path) for path in sorted(glob.glob(os.path.join(root, "hwmon*", "fan*_input"))))
+    return [int(value) for value in found if value is not None]
+
+
+def net_bytes(proc="/proc"):
+    """(received, sent) over the real network cards, not the loopback or virtual ones."""
+    received = sent = 0
+    for line in _text(os.path.join(proc, "net", "dev")).splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        if name.strip().startswith(("lo", "veth", "docker", "podman", "br-", "virbr", "tailscale", "tun")):
+            continue
+        fields = rest.split()
+        if len(fields) >= 9:
+            received += int(fields[0])
+            sent += int(fields[8])
+    return received, sent
+
+
+def size_text(count):
+    for unit in ("B", "KB", "MB", "GB"):
+        if count < 1024:
+            return ("%.1f %s" if unit == "GB" else "%.0f %s") % (count, unit)
+        count /= 1024
+    return "%.1f TB" % count
+
+
+def rate_text(count):
+    """Bytes a second in at most four characters, for the bar: 0K, 999K, 1.2M, 35M."""
+    count /= 1024
+    for unit in ("K", "M"):
+        if count < 999.5:
+            return ("%.1f%s" if unit == "M" and count < 9.95 else "%.0f%s") % (count, unit)
+        count /= 1024
+    return "%.1fG" % count
 
 
 def battery_text(state):

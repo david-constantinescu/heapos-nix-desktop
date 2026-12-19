@@ -13,7 +13,7 @@ from panel import Panel
 from run import Follow, command
 import system
 from switcher import Switcher
-from widgets import Battery, Dots, Marquee, Progress, icon_button
+from widgets import Battery, Dots, Hardware, Marquee, Progress, icon_button
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_LENGTH = 14
@@ -236,6 +236,16 @@ class Dock(Adw.Application):
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", lambda _a, _p, act=run: self.window and act())
             self.add_action(action)
+        action = Gio.SimpleAction.new("open-number", GLib.VariantType.new("i"))
+        action.connect("activate", lambda _a, number: self.open_number(number.get_int32()))
+        self.add_action(action)
+
+    def open_number(self, number):
+        """Super+1, 2, 3...: that name on the bar. Again goes through the app's windows."""
+        self.refresh()
+        app_id = docklib.numbered(self.shown or [], number)
+        if app_id:
+            self.open_app(app_id)
 
     def quit_app(self):
         """Super+Q, as Cmd+Q: every window of the app in use closes, not just the one."""
@@ -250,6 +260,7 @@ class Dock(Adw.Application):
     def close_panels(self):
         """Super pressed again, or the like: whatever the bar has open goes away."""
         self.status.panel.popdown()
+        self.hardware.popover.popdown()
         self.system_menu.popover.popdown()
         self.clock_popover.popdown()
 
@@ -283,6 +294,8 @@ class Dock(Adw.Application):
         stop = icon_button("media-record-symbolic", "Stop recording", self._stop_recording, "recording")
         stop.set_visible(False)
         right.append(stop)
+        self.hardware = Hardware()
+        right.append(self.hardware)
         self.status = Status(stop)
         right.append(self.status)
         right.append(self._clock())

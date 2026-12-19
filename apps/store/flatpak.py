@@ -40,9 +40,18 @@ def updates_argv(installation="system"):
             "--columns=application,name,version"]
 
 
-def install_argv(app_id):
+# repositories besides Flathub, added the first time one of their apps is installed
+REMOTES = {"artcraft-oci": "https://getartcraft.com/artcraft-oci.flatpakrepo",
+           "wimpysworld": "https://flatpak.wimpys.world/wimpysworld.flatpakrepo"}
+
+
+def remote_argv(remote):
+    return [program(), "remote-add", "--system", "--if-not-exists", remote, REMOTES[remote]]
+
+
+def install_argv(app_id, remote="flathub"):
     # -y and --noninteractive both switch off password prompts; the job falls back to pkexec.
-    return [program(), "install", "--system", "--noninteractive", "flathub", app_id]
+    return [program(), "install", "--system", "--noninteractive", remote, app_id]
 
 
 def uninstall_argv(app_id, installation="system"):
@@ -54,8 +63,8 @@ def update_argv(app_id=None, installation="system"):
     return argv + [app_id] if app_id else argv
 
 
-def runtime_argv(app_id):
-    return [program(), "remote-info", "--system", "--app", "--show-runtime", "flathub", app_id]
+def runtime_argv(app_id, remote="flathub"):
+    return [program(), "remote-info", "--system", "--app", "--show-runtime", remote, app_id]
 
 
 def appstream_argv():

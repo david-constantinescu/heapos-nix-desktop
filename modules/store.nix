@@ -18,6 +18,13 @@ let
     '';
   });
 
+  # websites in windows of their own (Apple's iCloud apps)
+  webapp = pyapp {
+    name = "heap-webapp";
+    src = ../apps/webapp;
+    extraInputs = [ pkgs.webkitgtk_6_0 pkgs.glib-networking ];
+  };
+
   catalog = (builtins.fromJSON (builtins.readFile ../apps/store/catalog.json)).apps;
   added = builtins.fromJSON (builtins.readFile ../packages.json);
   pathOf = lib.splitString ".";
@@ -42,8 +49,7 @@ let
       })
     catalog);
 in {
-  environment.systemPackages = [ store ];
-
+  environment.systemPackages = [ store webapp ];
   environment.etc."xdg/heap/store.json".text = builtins.toJSON {
     inherit included;
     added = builtins.listToAttrs (map

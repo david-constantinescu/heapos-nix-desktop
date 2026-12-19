@@ -29,6 +29,7 @@ PAGES = (
     _page("typing"),
     _page("access"),
     _page("privacy"),
+    ("adblock", "Ad Blocker", "security-high-symbolic"),
     ("defaults", "Default Apps", "applications-other-symbolic"),
     ("storage", "Storage", "drive-harddisk-symbolic"),
     ("timezone", "Time zone", "preferences-system-time-symbolic"),
@@ -38,6 +39,7 @@ PAGES = (
 )
 
 _ALIASES = {
+    "ads": "adblock", "ad-blocker": "adblock", "blocker": "adblock",
     "theme": "appearance", "wallpaper": "appearance", "colors": "appearance", "colours": "appearance",
     "display": "displays", "screens": "displays", "monitors": "displays",
     "wifi": "network", "wi-fi": "network",
