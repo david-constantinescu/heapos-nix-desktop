@@ -1,7 +1,14 @@
 # HeapOS: NixOS desktop
 
-A Mac-like Hyprland desktop on NixOS. Build the installer with `nix build .#nixosConfigurations.installer.config.system.build.isoImage`. Untested on real hardware beyond the author's 2012 MacBook Pro.
+A macOS-like Linux desktop on NixOS, built on Hyprland: one bar at the top, search that takes a sentence, and system updates you can undo.
 
-Part of HeapOS, which ships as four editions (NixOS or Fedora, desktop or server). Source of all four together: https://github.com/david-constantinescu/heap
+**[Website](https://os.soft-hoarders.com)** · **[Download](https://os.soft-hoarders.com/download)** · **[Documentation](https://os.soft-hoarders.com/docs)**
 
-Site and docs: see the `docs/` folder and https://os.soft-hoarders.com when it is live.
+![HeapOS search answering a request to make the screen darker](https://os.soft-hoarders.com/img/search.png)
+
+HeapOS has been installed in full on real hardware, but not on every kind of computer. The installer erases the disk you choose, so back up first.
+
+To build the installer yourself: `nix build .#nixosConfigurations.installer.config.system.build.isoImage`
+
+HeapOS also comes as Fedora and server editions, plus Lite for old computers. All the source is in [david-constantinescu/heap](https://github.com/david-constantinescu/heap).
+
