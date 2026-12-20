@@ -6,7 +6,7 @@ A macOS-like Linux desktop on NixOS, built on Hyprland: one bar at the top, sear
 
 ![HeapOS search answering a request to make the screen darker](https://os.soft-hoarders.com/img/search.png)
 
-HeapOS has been installed in full on real hardware, but not on every kind of computer. The installer erases the disk you choose, so back up first.
+HeapOS has been installed in full on real hardware, but not on every kind of computer. The installer can erase a disk, use its free space beside another system, or replace one partition. Back up first: installing beside another system is new and has had less testing.
 
 To build the installer yourself: `nix build .#nixosConfigurations.installer.config.system.build.isoImage`
 

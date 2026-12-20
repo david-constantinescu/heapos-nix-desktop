@@ -20,7 +20,7 @@ let
   });
   # nix, nixos-install, nixos-enter and nixos-generate-config come from the live system
   engine = pkgs.writeShellScriptBin "heap-install" ''
-    export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux jq git curl gawk cryptsetup kbd ckbcomp networkmanager ])}:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
+    export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux gnused jq git curl gawk gptfdisk parted dosfstools btrfs-progs cryptsetup kbd ckbcomp networkmanager ])}:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
     ${builtins.readFile ../scripts/install.sh}
   '';
   # install from another computer: heap-remote on gives the stick a one-time password for SSH
