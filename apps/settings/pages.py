@@ -86,7 +86,9 @@ class DockPage(Page):
                     ("seconds", "Show seconds", ""))),
                 ("Dock", "The bar along the top", (
                     ("player", "Now playing", "What is playing, in the middle"),
-                    ("battery_percent", "Battery percentage", "The number inside the battery")))):
+                    ("battery_percent", "Battery percentage", "The number inside the battery"))),
+                ("After a restart", "", (
+                    ("reopen_windows", "Reopen apps and windows", "What was open comes back when you log in"),))):
             group = self.group(title, description)
             for key, name, hint in rows:
                 switch = Adw.SwitchRow(title=name, subtitle=hint)
@@ -1106,7 +1108,7 @@ class AboutPage(Page):
                 "desktop": desktop, "arch": platform.machine(),
                 "address": settingslib.first_address(addresses),
                 "release": "Version %s" % (release.get("VERSION_ID") or release.get("PRETTY_NAME") or "?")
-                           + (" · built on Fedora" if fedora else " · built on NixOS"),
+                           + (" · built on Debian" if edition_text.startswith("debian") else " · built on Fedora" if fedora else " · built on NixOS"),
                 "name": platform.node(),
                 "model": settingslib.model_name(vendor, product, version),
                 "cpu": settingslib.processor_name(read_file("/proc/cpuinfo") or ""),

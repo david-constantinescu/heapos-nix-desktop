@@ -1,0 +1,84 @@
+diff -ru a/src/core/mainWindow.js b/src/core/mainWindow.js
+--- a/src/core/mainWindow.js	2026-10-12 22:54:23
++++ b/src/core/mainWindow.js	2026-12-27 13:20:47
+@@ -26,10 +26,11 @@
+ 
+ Gio._promisify(Gtk.FileLauncher.prototype, 'launch', 'launch_finish');
+ 
+-const MIN_WIDTH = 340;
+-const MIN_HEIGHT = 294;
+-const WINDOW_MAX_PERCENT_W = 0.5;
+-const WINDOW_MAX_PERCENT_H = 0.5;
++// as big as Quick Look on a Mac: most of the screen for big files, never a tiny window for small ones
++const MIN_WIDTH = 720;
++const MIN_HEIGHT = 520;
++const WINDOW_MAX_PERCENT_W = 0.8;
++const WINDOW_MAX_PERCENT_H = 0.82;
+ const ACCEPTABLE_USER_ACTION_DELAY_IN_MS = 200;
+ 
+ export class MainWindow extends Adw.ApplicationWindow {
+@@ -37,7 +38,7 @@
+         GObject.registerClass({
+             Template: 'resource:///org/gnome/NautilusPreviewer/ui/mainWindow.ui',
+             InternalChildren: [
+-                'toolbar_view', 'titlebar', 'fullscreen_button', 'mainStack', 'spinner',
++                'toolbar_view', 'titlebar', 'fullscreen_button', 'open_button', 'mainStack', 'spinner',
+             ],
+             Properties: {
+                 file: GObject.ParamSpec.object(
+@@ -150,16 +151,8 @@
+     };
+ 
+     _getDecorationLayout() {
+-        const layout_groups = Gtk.Settings.get_default().gtk_decoration_layout.split(':');
+-        const has_close = layout_groups.map(group => group.split(',').includes('close'));
+-
+-        // We only support a close button
+-        if (has_close[0])
+-            return 'close:';
+-        else if (has_close[1])
+-            return ':close';
+-        else
+-            return '';
++        // as in Quick Look: a close button at the top left, whatever other windows have
++        return 'close:';
+     }
+ 
+     /** @param {GLib.Error} error */
+@@ -315,6 +308,10 @@
+             this._file.get_basename() ??
+             this._file.get_uri();
+         this.set_title(title);
++
++        const kind = this.#fileInfo?.get_content_type();
++        const app = kind ? Gio.AppInfo.get_default_for_type(kind, false) : null;
++        this._open_button.set_label(app ? `Open with ${app.get_display_name()}` : 'Open');
+ 
+         this.#rendererSignals.set_target(this.#renderer);
+ 
+diff -ru a/src/ui/mainWindow.blp b/src/ui/mainWindow.blp
+--- a/src/ui/mainWindow.blp	2026-10-12 22:54:23
++++ b/src/ui/mainWindow.blp	2026-12-27 12:33:42
+@@ -8,6 +8,11 @@
+     [top]
+     $Gjs_ShyBin {
+       child: Adw.HeaderBar titlebar {
++        // HeapOS hides header bars unless they ask to stay: this one is Quick Look's title bar
++        styles [
++          "keep",
++        ]
++
+         decoration-layout: bind $_getDecorationLayout() as <string>;
+ 
+         [start]
+@@ -18,8 +23,8 @@
+         }
+ 
+         [end]
+-        Button {
+-          icon-name: "detach-symbolic";
++        Button open_button {
++          label: _("Open");
+           action-name: "win.open-file";
+           tooltip-text: _("Open");
+         }

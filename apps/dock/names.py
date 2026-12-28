@@ -18,15 +18,31 @@ def rename(text, app_id):
             inside = line.strip() == "[Desktop Entry]"
         elif inside and line.startswith("Name="):
             english = line[5:].strip()
-    inside = False
+    # the app's own name, where the short one lost it, stays searchable: the launcher reads
+    # Keywords, the app grid reads Comment
+    short = simple_name(app_id, english)
+    lost = english if short.replace("-", " ") not in english.lower() else ""
+    inside, keywords, comment = False, False, False
     for line in text.splitlines():
         if line.startswith("["):
             inside = line.strip() == "[Desktop Entry]"
+        elif inside and lost and line.startswith("Keywords="):
+            keywords = True
+            if lost not in line[9:].split(";"):
+                line = "Keywords=" + lost + ";" + line[9:]
+        elif inside and lost and line.startswith("Comment="):
+            comment = True
+            if lost not in line:
+                line = "%s (%s)" % (line, lost)
         elif inside and line.startswith("Name="):
             line = "Name=" + simple_name(app_id, english)
         elif inside and line.startswith("Name["):
             continue  # one short name in every language
         lines.append(line)
+    if lost and "[Desktop Entry]" in lines:
+        at = lines.index("[Desktop Entry]") + 1
+        extra = ([] if keywords else ["Keywords=%s;" % lost]) + ([] if comment else ["Comment=" + lost])
+        lines[at:at] = extra
     return "\n".join(lines) + "\n"
 
 

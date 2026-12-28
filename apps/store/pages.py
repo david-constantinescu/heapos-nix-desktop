@@ -8,6 +8,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 import appstream  # noqa: E402
+from catalog import DEBIAN  # noqa: E402
 import operations  # noqa: E402
 import packages  # noqa: E402
 import system  # noqa: E402
@@ -206,7 +207,7 @@ class DetailPage(Page):
 
         group = Adw.PreferencesGroup(title="Details")
         if source:
-            names = {"included": "Included with HeapOS", "nix": "Fedora" if system.FEDORA else "Nix (nixpkgs)",
+            names = {"included": "Included with HeapOS", "nix": "Debian" if DEBIAN else "Fedora" if system.FEDORA else "Nix (nixpkgs)",
                      "flathub": "Flathub", "web": "Website in its own window"}
             group.add(widgets.row("Source", names[source.kind]))
             if source.kind == "flathub":
@@ -387,7 +388,7 @@ class UpdatesPage(Page):
 
         everything = Adw.PreferencesGroup()
         date = system.versions_date(win.paths)
-        subtitle = "HeapOS, apps installed with %s and Flathub apps." % ("dnf" if system.FEDORA else "Nix")
+        subtitle = "HeapOS, apps installed with %s and Flathub apps." % ("apt" if DEBIAN else "dnf" if system.FEDORA else "Nix")
         if date:
             subtitle += " Your system software is dated %d %s." % (date.day,
                                                                    date.strftime("%B %Y"))

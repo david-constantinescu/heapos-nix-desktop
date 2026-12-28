@@ -1,12 +1,13 @@
 """Searching the system's own package source: dnf on Fedora, nixpkgs on Nix. No GTK here."""
 import json
 import os
+import re
 import shutil
 
-from catalog import FEDORA, App
+from catalog import DEBIAN, FEDORA, App
 
 # the parts of a package nobody wants to install from an app store
-SKIP_ENDS = ("-devel", "-libs", "-lib", "-doc", "-docs", "-debuginfo", "-debugsource", "-static", "-headers",
+SKIP_ENDS = ("-dev", "-dbgsym", "-devel", "-libs", "-lib", "-doc", "-docs", "-debuginfo", "-debugsource", "-static", "-headers",
              "-data", "-common", "-tests", "-test", "-help", "-dbg", "-fonts", "-font", "-langpack", "-i18n",
              "-l10n", "-bash-completion", "-zsh-completion", "-fish-completion", "-selinux", "-doc-html")
 SKIP_STARTS = ("python3-", "python-", "perl-", "rubygem-", "golang-", "rust-", "ghc-", "nodejs-", "php-",
@@ -14,7 +15,7 @@ SKIP_STARTS = ("python3-", "python-", "perl-", "rubygem-", "golang-", "rust-", "
                "google-noto-", "langpacks-", "hunspell-", "glibc-", "gstreamer1-", "vim-", "emacs-",
                "xorg-x11-", "pandoc-", "java-", "eclipse-", "gnome-shell-extension-")
 LIMIT = 40
-EDITION = "Fedora" if FEDORA else "nixpkgs"
+EDITION = "Debian" if DEBIAN else "Fedora" if FEDORA else "nixpkgs"
 
 
 def dnf():
@@ -24,6 +25,8 @@ def dnf():
 def search_argv(query):
     """The command that lists matching packages, one 'name<TAB>summary' per line."""
     words = query.strip().lstrip("-")
+    if DEBIAN:  # "name - summary" lines; every word has to match
+        return [shutil.which("apt-cache") or "apt-cache", "search", "--names-only"] + [re.escape(w) for w in words.split()]
     if FEDORA:
         return [dnf(), "repoquery", "--available", "--latest-limit=1", "--arch=x86_64,noarch,aarch64",
                 "--queryformat", "%{name}\t%{summary}\n", "*%s*" % words.replace(" ", "*")]
@@ -44,7 +47,7 @@ def parse_search(text, query="", limit=LIMIT):
     found, seen = [], set()
     if FEDORA:
         for line in text.splitlines():
-            name, _, summary = line.partition("\t")
+            name, _, summary = line.partition(" - " if DEBIAN else "\t")
             name = name.strip()
             if name in seen or not wanted(name):
                 continue
@@ -72,4 +75,6 @@ def parse_search(text, query="", limit=LIMIT):
 
 def present():
     """Whether this computer can search its own packages at all."""
+    if DEBIAN:
+        return bool(shutil.which("apt-cache"))
     return bool(shutil.which("dnf5") or shutil.which("dnf")) if FEDORA else bool(shutil.which("nix"))

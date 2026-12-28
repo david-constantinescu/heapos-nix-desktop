@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=preview
+Comment=Look at pictures and PDFs, and mark them up
+Exec=heap-preview %F
+Icon=org.heapos.Preview
+Categories=Utility;Viewer;
+StartupWMClass=org.heapos.Preview
+MimeType=application/pdf;image/png;image/jpeg;image/gif;image/webp;image/svg+xml;image/bmp;image/tiff;image/heif;image/avif;

@@ -29,7 +29,7 @@ in
   boot.kernelParams = [ "systemd.show_status=true" ];
 
   services.greetd.settings.default_session.command =
-    lib.mkForce "${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -mlast -- ${session}";
+    lib.mkForce "${pkgs.coreutils}/bin/env XCURSOR_THEME=Adwaita XCURSOR_PATH=/run/current-system/sw/share/icons ${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -mlast -- ${session}";
 
   environment.systemPackages = [ greeter ];
 }

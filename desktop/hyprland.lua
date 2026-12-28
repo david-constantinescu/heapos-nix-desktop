@@ -21,8 +21,8 @@ if not ok2 or type(options) ~= "table" then options = {} end
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
-hl.env("XCURSOR_THEME", "Adwaita")
-hl.env("XCURSOR_SIZE", "18")
+hl.env("XCURSOR_THEME", options.cursor_theme or "Adwaita")
+hl.env("XCURSOR_SIZE", tostring(options.cursor_size or 18))
 
 -- the USB stick: the installer opens by itself, nothing locks, no first-boot guide
 local live = io.open("/etc/heap-live", "r")
@@ -50,6 +50,7 @@ hl.on("hyprland.start", function()
     if f then f:close() else idle = "/etc/xdg/hypr/hypridle.conf" end
     hl.exec_cmd("uwsm app -- hypridle -c " .. idle)
     hl.exec_cmd("uwsm app -- heap-welcome --if-first-run")
+    hl.exec_cmd("uwsm app -- heap-webapp --refresh") -- not on the stick: NixOS's has no web apps
   end
 end)
 
@@ -77,6 +78,7 @@ hl.config({
       scroll_factor = options.scroll_speed or 1.0,
     },
   },
+  cursor = { no_warps = true }, -- the pointer stays where it is when another window is switched to
   ecosystem = { no_update_news = true, no_donation_nag = true }, -- no text splashes at the bottom of the screen
   misc = { disable_splash_rendering = true, disable_hyprland_logo = true, force_default_wallpaper = 0, focus_on_activate = true },
 })
@@ -105,13 +107,19 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = ms(1.2), bezier =
 hl.animation({ leaf = "workspaces",  enabled = true, speed = ms(3.6), bezier = "macOut", style = "slide" })
 
 hl.window_rule({ name = "float-all", match = { class = ".*" }, float = true })
+-- an app asking to be maximized gets Hyprland's border drawn around it, a strip under the dock: not heeded
+hl.window_rule({ name = "no-app-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 -- new windows fill the screen under the dock; all stay that size however many are open
 if options.open_full ~= false then
   hl.window_rule({
-    name = "open-full", match = { class = "negative:polkit-(gnome|mate)-authentication-agent-1", modal = false },
+    name = "open-full", -- not the password window, nor the preview Space opens in Files
+    match = { class = "negative:(polkit-(gnome|mate)-authentication-agent-1|org\\.gnome\\.NautilusPreviewer)", modal = false },
     size = "monitor_w monitor_h-32", move = "0 32",
   })
 end
+-- the preview is large from the start, as Quick Look is: a window here keeps the size it first appears with
+hl.window_rule({ name = "preview-window", match = { class = "org\\.gnome\\.NautilusPreviewer" },
+  size = "monitor_w*0.8 monitor_h*0.85", center = true })
 hl.window_rule({ name = "password-window", match = { class = "polkit-(gnome|mate)-authentication-agent-1" }, center = true })
 
 local m = "SUPER"
@@ -135,6 +143,7 @@ run(m .. " + Q", dock("quit-app")) -- as Cmd+Q: the whole app
 run("CTRL + Q", dock("quit-app")) -- the same, for every app
 -- Ctrl+W is left to the apps: they close their tab or window with it (the terminal is set to in its settings)
 hl.bind(m .. " + W", hl.dsp.window.close()) -- as Cmd+W: this window
+run(m .. " + B", 'gtk-launch "$(xdg-settings get default-web-browser)"') -- the default browser
 -- Super+1..9: that app on the dock; pressed again, its next window
 for i = 1, 9 do
   run(m .. " + " .. i, dock("open-number " .. i))
@@ -152,6 +161,21 @@ hl.bind("ALT + F4", hl.dsp.window.close())
 -- (pressed again, it closes whatever it opened: the app grid, the control center, a menu)
 run(m .. " + SUPER_L", "heap-super", { release = true })
 hl.bind(m .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
+-- Super and drag on the bar (no window is under the pointer there) moves an app's name along it
+local moving = false
+hl.bind(m .. " + mouse:272", function()
+    local at, screen = hl.get_cursor_pos(), hl.get_monitor_at_cursor()
+    if at and screen and at.y - screen.y < 32 then
+        moving = true
+        hl.exec_cmd(dock("grab-app"))
+    end
+end)
+hl.bind("mouse:272", function()
+    if moving then
+        moving = false
+        hl.exec_cmd(dock("drop-app"))
+    end
+end, { release = true, ignore_mods = true, non_consuming = true })
 hl.bind(m .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 run("XF86AudioRaiseVolume", "swayosd-client --output-volume raise", { locked = true, repeating = true })
 run("XF86AudioLowerVolume", "swayosd-client --output-volume lower", { locked = true, repeating = true })

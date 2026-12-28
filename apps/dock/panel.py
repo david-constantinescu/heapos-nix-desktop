@@ -196,7 +196,8 @@ class Panel(Gtk.Window):
         Layer.set_layer(self, Layer.Layer.OVERLAY)
         Layer.set_anchor(self, Layer.Edge.TOP, True)
         Layer.set_anchor(self, Layer.Edge.RIGHT, True)
-        Layer.set_margin(self, Layer.Edge.TOP, BAR)
+        Layer.set_margin(self, Layer.Edge.TOP, BAR + 6)  # floats just off the bar and the edge
+        Layer.set_margin(self, Layer.Edge.RIGHT, 6)
         Layer.set_exclusive_zone(self, -1)  # placed by the margin, whatever the bar reserves
         Layer.set_keyboard_mode(self, Layer.KeyboardMode.ON_DEMAND)
         self.was_active = False

@@ -36,6 +36,30 @@ def dispatch(lua):
         pass
 
 
+DESKTOP = 99  # a workspace nothing is put on: going there shows the bare desktop
+_before = [1]
+
+
+def active_workspace(run=subprocess.run):
+    try:
+        done = run(["hyprctl", "activeworkspace", "-j"], capture_output=True, text=True, timeout=3)
+        return int(json.loads(done.stdout)["id"])
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+        return None
+
+
+def show_desktop():
+    """Away to the empty workspace, or back to where the apps are. No window is moved or closed."""
+    here = active_workspace()
+    if here is None:
+        return
+    if here == DESKTOP:
+        dispatch('hl.dsp.focus({ workspace = "%d" })' % _before[0])
+    else:
+        _before[0] = here
+        dispatch('hl.dsp.focus({ workspace = "%d" })' % DESKTOP)
+
+
 def _window(address):
     return "address:" + address if SAFE_ID.match(address) else ""
 
@@ -50,6 +74,19 @@ def focus(address):
 def close(address):
     if _window(address):
         dispatch('hl.dsp.window.close({ window = "%s" })' % _window(address))
+
+
+def place(address, entry):
+    """Put a window back on the space, at the position and in the size it had."""
+    window = _window(address)
+    if not window:
+        return
+    if isinstance(entry.get("workspace"), int):
+        dispatch('hl.dsp.window.move({ workspace = "%d", follow = false, window = "%s" })' % (entry["workspace"], window))
+    for key, what in (("size", "resize"), ("at", "move")):
+        pair = entry.get(key)
+        if isinstance(pair, list) and len(pair) == 2 and all(isinstance(n, int) for n in pair):
+            dispatch('hl.dsp.window.%s({ x = %d, y = %d, window = "%s" })' % (what, pair[0], pair[1], window))
 
 
 def launch(app_id):

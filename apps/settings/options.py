@@ -113,6 +113,9 @@ OPTIONS = (
     Option("text_size", "access", "Seeing", "Text size", "Makes the words in apps bigger", CHOICE, 1.0, "gsets",
            ((1.0, "Normal"), (1.15, "Larger"), (1.3, "Large"), (1.5, "Extra large")), ("font size", "zoom"),
            key="text-scaling-factor"),
+    Option("cursor_theme", "access", "Seeing", "Pointer style", "The look of the arrow and the other pointers",
+           CHOICE, "Adwaita", "gsets", (("Adwaita", "Standard"), ("macOS", "macOS, black"), ("macOS-White", "macOS, white")),
+           ("cursor", "mouse pointer", "mac", "apple"), key="cursor-theme"),
     Option("cursor_size", "access", "Seeing", "Pointer size", "Makes the pointer easier to find", CHOICE, 18,
            "gsets", ((18, "Normal"), (24, "Large"), (32, "Larger"), (48, "Largest")), ("cursor", "mouse pointer"),
            key="cursor-size"),
@@ -199,8 +202,10 @@ def render_hypr(values):
         ("disable_while_typing", values["disable_while_typing"]), ("scroll_speed", float(values["scroll_speed"])),
         ("pointer_speed", float(values["pointer_speed"])), ("repeat_rate", values["repeat_rate"]),
         ("repeat_delay", values["repeat_delay"]), ("numlock", values["numlock"]),
+        ("cursor_size", values["cursor_size"]),
     ]
     body = "".join("  %s = %s,\n" % (name, _lua(value)) for name, value in rows)
+    body += '  cursor_theme = "%s",\n' % values["cursor_theme"]  # one of the choices above, never free text
     return "-- written by heap-settings; change these there\nreturn {\n%s}\n" % body
 
 
@@ -229,10 +234,11 @@ def gsettings_commands(values):
     """What to run so that apps notice the accessibility choices."""
     return [
         ["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", str(float(values["text_size"]))],
+        ["gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", values["cursor_theme"]],
         ["gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(values["cursor_size"])],
         ["gsettings", "set", "org.gnome.desktop.interface", "enable-animations",
          "false" if values["reduce_motion"] else "true"],
-        ["hyprctl", "setcursor", "Adwaita", str(values["cursor_size"])],
+        ["hyprctl", "setcursor", values["cursor_theme"], str(values["cursor_size"])],
     ]
 
 
@@ -255,6 +261,8 @@ def effects(option, values, env=os.environ):
         steps.append(mako_command(values))
     if option.target == "gsets":
         steps += gsettings_commands(values)
+    if option.id in ("cursor_theme", "cursor_size") and env.get("HEAP_WM") == "labwc":
+        steps.append(["labwc", "--reconfigure"])
     return steps
 
 
@@ -264,7 +272,33 @@ def write_outputs(values, env=os.environ):
     lua, idle = os.path.join(base, "hypr-options.lua"), os.path.join(base, "hypridle.conf")
     write_atomic(lua, render_hypr(values))
     write_atomic(idle, render_idle(values))
+    if env.get("HEAP_WM") == "labwc":
+        write_labwc(values, env)
     return lua, idle
+
+
+LABWC_MARK = "# written by heap-settings; change the pointer there"
+
+
+def write_labwc(values, env=os.environ, system="/etc/xdg/labwc/environment"):
+    """HeapOS Lite: labwc takes its pointer from an environment file, and the user's own replaces the system's.
+    So it is the system's with the pointer changed. A file somebody wrote by hand is left alone."""
+    home = env.get("XDG_CONFIG_HOME") or os.path.join(env.get("HOME", "/"), ".config")
+    file = os.path.join(home, "labwc", "environment")
+    try:
+        with open(file, encoding="utf-8") as handle:
+            if LABWC_MARK not in handle.read():
+                return
+    except FileNotFoundError:
+        pass
+    try:
+        with open(system, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return
+    lines = [line for line in lines if not line.startswith(("XCURSOR_THEME=", "XCURSOR_SIZE="))]
+    lines += ["XCURSOR_THEME=%s" % values["cursor_theme"], "XCURSOR_SIZE=%d" % values["cursor_size"]]
+    write_atomic(file, "\n".join([LABWC_MARK] + lines) + "\n")
 
 
 # ---------------------------------------------------------------- finding things

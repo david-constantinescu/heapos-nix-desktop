@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "HeapOS playback position",
+  "description": "Shows the song's progress in the dock, and rests Apple Music while another window has the focus.",
+  "version": "1.1",
+  "browser_specific_settings": {"gecko": {"id": "music-progress@heapos.org", "strict_min_version": "128.0"}},
+  "content_scripts": [{"matches": ["https://music.apple.com/*"], "js": ["progress.js", "rest.js"], "run_at": "document_start", "world": "MAIN"}]
+}

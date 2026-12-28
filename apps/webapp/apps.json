@@ -2,66 +2,93 @@
  "icloud-notes": {
   "name": "Apple Notes",
   "comment": "Your iCloud notes",
-  "url": "https://www.icloud.com/notes/"
+  "url": "https://www.icloud.com/notes/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e8/53/65/e853659a-0888-7264-743e-0e3875d1505f/notesCalistoga-0-0-1x_U007epad-0-1-85-220.png/512x512bb.png"
  },
  "icloud-reminders": {
   "name": "Apple Reminders",
   "comment": "Your iCloud reminders",
-  "url": "https://www.icloud.com/reminders/"
+  "url": "https://www.icloud.com/reminders/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4b/b4/39/4bb43986-4714-adc7-459a-1b7c7aafff1d/remindersCalistoga-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png"
  },
  "icloud-calendar": {
   "name": "Apple Calendar",
   "comment": "Your iCloud calendar",
-  "url": "https://www.icloud.com/calendar/"
+  "url": "https://www.icloud.com/calendar/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ca/5a/cd/ca5acd85-c64d-f468-00f9-50fdc4819e59/calendarCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
  },
  "icloud-contacts": {
   "name": "Apple Contacts",
   "comment": "Your iCloud contacts",
-  "url": "https://www.icloud.com/contacts/"
+  "url": "https://www.icloud.com/contacts/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/db/00/f5/db00f5fc-c446-f84c-29b9-1a46bb028ca6/contactsCalistoga-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png"
  },
  "icloud-mail": {
   "name": "iCloud Mail",
   "comment": "Your iCloud email",
-  "url": "https://www.icloud.com/mail/"
+  "url": "https://www.icloud.com/mail/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6e/20/b2/6e20b217-8f80-9b20-136f-50ee09e2937c/mailCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
  },
  "icloud-photos": {
   "name": "iCloud Photos",
   "comment": "Your iCloud photo library",
-  "url": "https://www.icloud.com/photos/"
+  "url": "https://www.icloud.com/photos/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/72/6e/79/726e7943-4a7d-091d-3c55-1d46477cdf08/photosCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
  },
  "icloud-drive": {
   "name": "iCloud Drive",
   "comment": "Your iCloud files",
-  "url": "https://www.icloud.com/iclouddrive/"
+  "url": "https://www.icloud.com/iclouddrive/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/35/df/6a/35df6a7a-b5e0-9221-4a90-1dee835fe6ca/filesCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
  },
  "apple-find-my": {
   "name": "Find My",
   "comment": "Find your Apple devices",
-  "url": "https://www.icloud.com/find/"
+  "url": "https://www.icloud.com/find/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4d/ac/0e/4dac0e4f-cf5b-0f7a-e1be-0e5ec3f19469/findmyCalistoga-0-0-1x_U007epad-0-1-85-220.png/512x512bb.png"
  },
  "iwork-pages": {
   "name": "Pages",
   "comment": "Apple Pages on iCloud",
-  "url": "https://www.icloud.com/pages/"
+  "url": "https://www.icloud.com/pages/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/04/71/12/0471122e-c9eb-e326-0218-13eecab2fdbe/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-85-220-0.png/512x512bb.png"
  },
  "iwork-numbers": {
   "name": "Numbers",
   "comment": "Apple Numbers on iCloud",
-  "url": "https://www.icloud.com/numbers/"
+  "url": "https://www.icloud.com/numbers/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4d/95/6e/4d956e60-f11e-6b76-9e68-d7e2bef18cd9/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-0-0-85-220-0.png/512x512bb.png"
  },
  "iwork-keynote": {
   "name": "Keynote",
   "comment": "Apple Keynote on iCloud",
-  "url": "https://www.icloud.com/keynote/"
+  "url": "https://www.icloud.com/keynote/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/75/91/ec/7591ecb5-66fd-4a04-c8b1-dd3ca577ba4b/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-0-0-85-220-0.png/512x512bb.png"
  },
  "apple-maps": {
   "name": "Apple Maps",
   "comment": "Apple's maps",
-  "url": "https://maps.apple.com/"
+  "url": "https://maps.apple.com/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/98/53/2e/98532ed4-879d-02f7-5021-84082f28593e/mapsCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
  },
  "apple-podcasts": {
   "name": "Apple Podcasts",
   "comment": "Apple's podcasts",
-  "url": "https://podcasts.apple.com/"
+  "url": "https://podcasts.apple.com/",
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5c/81/5a/5c815a55-9527-cd1d-447e-0ae63055a66b/podcastsCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
+ },
+ "apple-music": {
+  "name": "Apple Music",
+  "comment": "Apple's music",
+  "url": "https://music.apple.com/",
+  "firefox": true,
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ef/cf/1e/efcf1ef2-c20a-0363-c9eb-4f1de6bad7ec/musicValkyrie-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png"
+ },
+ "gemini": {
+  "name": "Gemini",
+  "comment": "Google's assistant",
+  "url": "https://gemini.google.com/app",
+  "firefox": true,
+  "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fd/ff/21/fdff21b4-b14d-f50b-98c8-e8118f6536e2/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-0-0-85-220.png/512x512bb.png"
  }
 }

@@ -5,7 +5,6 @@ protocols, which two small programs read: `lswt` lists the windows (and with -w 
 says which one is active, focuses and closes one. A window has no number there, so its address is "app id, a tab, its title".
 """
 import os
-import re
 import subprocess
 
 from gi.repository import GLib
@@ -111,10 +110,14 @@ def _selector(value):
     app, title = split_address(value)
     if not app:
         return []
-    found = ["app_id:^" + re.escape(app) + "$"]
+    found = ["app_id:" + app]  # wlrctl compares these letter for letter: no patterns
     if title:
-        found.append("title:^" + re.escape(title) + "$")
+        found.append("title:" + title)
     return found
+
+
+def place(value, entry):
+    """labwc does not say where windows are: apps come back where it puts them."""
 
 
 def focus(value):
@@ -128,6 +131,23 @@ def close(value):
     selector = _selector(value)
     if selector:
         _ctl("toplevel", "close", *selector)
+
+
+_hidden = []  # what show_desktop put away
+
+
+def show_desktop():
+    """Minimizes every window; the next call brings back those it minimized."""
+    if _hidden:
+        for value in reversed(_hidden):
+            focus(value)
+        _hidden.clear()
+        return
+    for window in sorted(clients(), key=lambda w: w["focusHistoryID"]):
+        selector = _selector(window["address"])
+        if selector:
+            _ctl("toplevel", "minimize", *selector)
+            _hidden.append(window["address"])
 
 
 def launch(app_id):

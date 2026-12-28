@@ -1,9 +1,10 @@
 """What is installed, and from where. No GTK here."""
 import flatpak
+from catalog import DEBIAN
 import system
 from catalog import App
 
-SOURCE_NAMES = {"included": "Included", "nix": "Fedora" if system.FEDORA else "Nix", "flathub": "Flathub", "web": "Web"}
+SOURCE_NAMES = {"included": "Included", "nix": "Debian" if DEBIAN else "Fedora" if system.FEDORA else "Nix", "flathub": "Flathub", "web": "Web"}
 
 
 class Source:

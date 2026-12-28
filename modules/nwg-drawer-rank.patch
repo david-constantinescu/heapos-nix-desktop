@@ -1,0 +1,121 @@
+diff --git a/rank.go b/rank.go
+new file mode 100644
+index 0000000..189513f
+--- /dev/null
++++ b/rank.go
+@@ -0,0 +1,43 @@
++package main
++
++import (
++	"sort"
++	"strings"
++)
++
++// matchRank says how well an app answers what was typed: 0 is best, -1 is not at all.
++func matchRank(needle, name, comment, commentLoc, exec string) int {
++	name = strings.ToLower(name)
++	switch {
++	case name == needle:
++		return 0
++	case strings.HasPrefix(name, needle):
++		return 1
++	case strings.Contains(" "+strings.ReplaceAll(name, "-", " "), " "+needle):
++		return 2
++	case strings.Contains(name, needle):
++		return 3
++	case subsequenceMatch(needle, name):
++		return 4
++	case strings.Contains(strings.ToLower(commentLoc), needle), strings.Contains(strings.ToLower(comment), needle),
++		strings.Contains(strings.ToLower(exec), needle):
++		return 5
++	}
++	return -1
++}
++
++// rankedEntries is the apps that match, best first; equal ones stay in alphabetical order.
++func rankedEntries(needle string) []desktopEntry {
++	var found []desktopEntry
++	ranks := map[string]int{}
++	for _, entry := range desktopEntries {
++		rank := matchRank(needle, entry.NameLoc, entry.Comment, entry.CommentLoc, entry.Exec)
++		if entry.NoDisplay || rank < 0 {
++			continue
++		}
++		found = append(found, entry)
++		ranks[entry.DesktopID] = rank
++	}
++	sort.SliceStable(found, func(i, j int) bool { return ranks[found[i].DesktopID] < ranks[found[j].DesktopID] })
++	return found
++}
+diff --git a/rank_test.go b/rank_test.go
+new file mode 100644
+index 0000000..f0c0e5d
+--- /dev/null
++++ b/rank_test.go
+@@ -0,0 +1,15 @@
++package main
++
++import "testing"
++
++func TestRankedEntries(t *testing.T) {
++	desktopEntries = []desktopEntry{
++		{DesktopID: "audacity", NameLoc: "audacity", Comment: "Record and edit audio files"},
++		{DesktopID: "files", NameLoc: "files", Comment: "Access and organize"},
++		{DesktopID: "profiles", NameLoc: "profiles"},
++	}
++	got := rankedEntries("files")
++	if len(got) != 3 || got[0].DesktopID != "files" || got[1].DesktopID != "profiles" || got[2].DesktopID != "audacity" {
++		t.Fatalf("wrong order: %v", got)
++	}
++}
+diff --git a/uicomponents.go b/uicomponents.go
+index e2b4a90..0c4dce7 100644
+--- a/uicomponents.go
++++ b/uicomponents.go
+@@ -225,31 +225,30 @@ func setUpAppsFlowBox(categoryList []string, searchPhrase string) *gtk.FlowBox {
+ 	flowBox.SetSelectionMode(gtk.SelectionNone)
+ 
+ 	for _, entry := range desktopEntries {
+-		if searchPhrase == "" {
+-			if !entry.NoDisplay {
+-				if categoryList != nil {
+-					if isIn(categoryList, entry.DesktopID) {
+-						button := flowBoxButton(entry)
+-						flowBox.Add(button)
+-					}
+-				} else {
++		if searchPhrase != "" {
++			break
++		}
++		if !entry.NoDisplay {
++			if categoryList != nil {
++				if isIn(categoryList, entry.DesktopID) {
+ 					button := flowBoxButton(entry)
+ 					flowBox.Add(button)
+-					button.Parent().(*gtk.FlowBoxChild).SetCanFocus(false)
+ 				}
+-			}
+-		} else {
+-			needle := strings.ToLower(searchPhrase)
+-			if !entry.NoDisplay && (subsequenceMatch(needle, strings.ToLower(entry.NameLoc)) ||
+-				strings.Contains(strings.ToLower(entry.CommentLoc), strings.ToLower(searchPhrase)) ||
+-				strings.Contains(strings.ToLower(entry.Comment), strings.ToLower(searchPhrase)) ||
+-				strings.Contains(strings.ToLower(entry.Exec), strings.ToLower(searchPhrase))) {
++			} else {
+ 				button := flowBoxButton(entry)
+ 				flowBox.Add(button)
+ 				button.Parent().(*gtk.FlowBoxChild).SetCanFocus(false)
+ 			}
+ 		}
+ 	}
++	// HeapOS: best match first (the name itself, then its start, then a word's start...), not alphabetical
++	if searchPhrase != "" {
++		for _, entry := range rankedEntries(strings.ToLower(searchPhrase)) {
++			button := flowBoxButton(entry)
++			flowBox.Add(button)
++			button.Parent().(*gtk.FlowBoxChild).SetCanFocus(false)
++		}
++	}
+ 	appHWrapper = gtk.NewBox(gtk.OrientationHorizontal, 0)
+ 	appSearchResultWrapper.PackStart(appHWrapper, false, false, 0)
+ 	appHWrapper.PackStart(flowBox, true, false, 0)

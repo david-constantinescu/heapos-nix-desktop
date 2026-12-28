@@ -11,8 +11,9 @@ in {
     "text/html" = "firefox-devedition.desktop";
     "x-scheme-handler/http" = "firefox-devedition.desktop";
     "x-scheme-handler/https" = "firefox-devedition.desktop";
-    "application/pdf" = [ "org.gnome.Papers.desktop" "firefox-devedition.desktop" ]; # Papers is an extra
-  };
+    "application/pdf" = [ "org.heapos.Preview.desktop" "org.gnome.Papers.desktop" "firefox-devedition.desktop" ];
+  } // lib.genAttrs (map (kind: "image/" + kind) [ "png" "jpeg" "gif" "webp" "svg+xml" "bmp" "tiff" "heif" "avif" ])
+    (_: [ "org.heapos.Preview.desktop" ]); # as on a Mac, pictures and PDFs open in Preview
   # What HeapOS comes with: preinstalled.json, and extras.json when the installer's "Everyday apps" box was ticked.
   # Any of them can be uninstalled in the Store; local/removed.json remembers which.
   environment.systemPackages = map (name: pkgs.${name}) (lib.filter (name: name != "firefox-devedition") kept)

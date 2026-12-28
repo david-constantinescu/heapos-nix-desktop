@@ -52,6 +52,7 @@ ENTRIES = [
     ('remote_password', 'Allow a password for remote login', 'Privacy & Security', 'privacy', ('ssh password', 'keys only', 'off means only computers with your key can sign in')),
     ('auto_login', 'Sign in automatically', 'Privacy & Security', 'privacy', ('autologin', 'login', 'password', 'skips the password at start-up')),
     ('text_size', 'Text size', 'Accessibility', 'access', ('font size', 'zoom', 'makes the words in apps bigger')),
+    ('cursor_theme', 'Pointer style', 'Accessibility', 'access', ('cursor', 'mouse pointer', 'mac', 'apple', 'the look of the arrow and the other pointers')),
     ('cursor_size', 'Pointer size', 'Accessibility', 'access', ('cursor', 'mouse pointer', 'makes the pointer easier to find')),
     ('reduce_motion', 'Reduce motion', 'Accessibility', 'access', ('animations', 'motion sickness', 'turns off animations')),
 ]

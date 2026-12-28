@@ -8,7 +8,8 @@ import time
 from urllib.parse import urlsplit
 
 # windows that belong to the desktop itself, not to an app the user runs
-NOT_APPS = {"polkit-gnome-authentication-agent-1", "polkit-mate-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
+NOT_APPS = {"org.gnome.NautilusPreviewer",  # the Space preview is a panel over Files
+            "polkit-gnome-authentication-agent-1", "polkit-mate-authentication-agent-1", "gcr-prompter", "nm-applet", "nm-openconnect-auth-dialog"}
 SAFE_ID = re.compile(r"^[A-Za-z0-9._+-]+$")
 
 
@@ -33,7 +34,7 @@ SHORT_NAMES = {
     "org.gnome.SystemMonitor": "activity-monitor", "org.gnome.Characters": "characters",
     "org.gnome.Console": "terminal", "org.gnome.Totem": "videos", "org.gnome.Showtime": "videos", "org.gnome.Snapshot": "camera",
     "org.gnome.SoundRecorder": "recorder", "org.gnome.FileRoller": "archives", "org.gnome.Geary": "mail",
-    "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "code", "vscode": "code", "com.microsoft.VSCode": "code", "com.google.Chrome": "chrome",
+    "org.gnome.Shotwell": "photos", "shotwell": "photos", "code": "vs code", "vscode": "vs code", "com.microsoft.VSCode": "vs code", "com.visualstudio.code": "vs code", "com.google.Chrome": "chrome",
     "org.heapos.Store": "store", "org.heapos.Settings": "settings", "org.heapos.Installer": "installer",
     "org.heapos.Welcome": "welcome", "org.gnome.World.Iotas": "notes", "io.github.mrvladus.List": "reminders",
     "com.github.johnfactotum.Foliate": "books", "apple-music": "music",
@@ -145,14 +146,58 @@ def group_windows(clients, apps):
     return groups
 
 
-def dock_items(groups, seen):
+def dock_items(groups, seen, order=()):
     """App ids for the bar: what is open, in the order it first appeared.
 
     seen is a list kept by the caller between calls.
     """
     seen[:] = [a for a in seen if a in groups]
-    seen.extend(sorted(a for a in groups if a not in seen))
+    for app_id in arrange([a for a in groups if a not in seen], list(order)):
+        # before the first app already there that was placed after it
+        later = [n for n, other in enumerate(seen) if app_id in order and other in order
+                 and order.index(other) > order.index(app_id)]
+        seen.insert(later[0] if later else len(seen), app_id)
     return list(seen)
+
+
+def arrange(new, order):
+    """Apps just opened, in the places last given to them by hand; the others after, by name."""
+    return sorted(new, key=lambda a: (order.index(a) if a in order else len(order), a))
+
+
+def order_path(env):
+    return os.path.join(os.path.dirname(prefs_path(env)), "dock-order.json")
+
+
+def load_order(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            found = json.load(handle)
+        return [a for a in found if isinstance(a, str)] if isinstance(found, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def save_order(path, order, shown):
+    """The places on the bar now, then the apps that were placed before and are closed at the moment."""
+    order = list(shown) + [a for a in order if a not in shown]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(order, handle)
+    return order
+
+
+def nearest_place(widths, left):
+    """The place among apps of these widths whose start is closest to where the dragged one's left edge is."""
+    starts = [sum(widths[:n]) for n in range(len(widths) + 1)]
+    return min(range(len(starts)), key=lambda n: abs(starts[n] - left))
+
+
+def move(items, item, place):
+    """items with item moved to a place (0 is the first)."""
+    rest = [a for a in items if a != item]
+    place = max(0, min(place, len(rest)))
+    return rest[:place] + [item] + rest[place:]
 
 
 def numbered(items, number):
@@ -232,7 +277,7 @@ def recording_path(home, when):
 
 # the bar's options; Settings writes them, the control center keeps its layout in the same file
 PREFS = {"clock24": False, "date": True, "seconds": False, "player": True,
-         "battery_percent": True}
+         "battery_percent": True, "reopen_windows": True}
 
 
 def prefs_path(env):
@@ -387,6 +432,29 @@ def battery(root="/sys/class/power_supply"):
     return None
 
 
+class Steady:
+    """The battery, with plugging in and out believed only once it has stayed that way for a moment.
+
+    A power flicker that is over within `hold` seconds never shows; the percentage is always the latest.
+    """
+
+    def __init__(self, hold=2.0):
+        self.hold, self.shown, self.since = hold, None, None
+
+    def read(self, state, now):
+        if state is None:
+            return None
+        power = (state["charging"], state["full"])
+        if self.shown is None or power == (self.shown["charging"], self.shown["full"]):
+            self.shown, self.since = state, None
+        elif self.since is None or self.since[0] != power:
+            self.since = (power, now)
+        elif now - self.since[1] >= self.hold:
+            self.shown, self.since = state, None
+        return dict(state, charging=self.shown["charging"], full=self.shown["full"],
+                    seconds=state["seconds"] if self.since is None else self.shown["seconds"])
+
+
 # ---- the hardware quick look
 
 def _text(path):
@@ -463,13 +531,13 @@ def size_text(count):
 
 
 def rate_text(count):
-    """Bytes a second in at most four characters, for the bar: 0K, 999K, 1.2M, 35M."""
+    """Bytes a second, short, for the bar: 0 KB, 999 KB, 1.2 MB, 35 MB."""
     count /= 1024
-    for unit in ("K", "M"):
+    for unit in ("KB", "MB"):
         if count < 999.5:
-            return ("%.1f%s" if unit == "M" and count < 9.95 else "%.0f%s") % (count, unit)
+            return ("%.1f %s" if unit == "MB" and count < 9.95 else "%.0f %s") % (count, unit)
         count /= 1024
-    return "%.1fG" % count
+    return "%.1f GB" % count
 
 
 def battery_text(state):

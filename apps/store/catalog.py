@@ -4,6 +4,20 @@ import os
 
 FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
 CATALOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json")
+# packages that Debian calls something else than Fedora does
+DEB_NAMES = {"HandBrake-gui": "handbrake", "snapshot": "gnome-snapshot", "firefox": "firefox-esr"}
+
+
+def is_debian(path="/usr/share/heapos/edition"):
+    """The Debian edition has the same edition file as Fedora's, saying debian or debian-server."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().startswith("debian")
+    except OSError:
+        return False
+
+
+DEBIAN = is_debian()
 
 
 class App:
@@ -37,7 +51,8 @@ class Catalog:
     def __init__(self, data):
         self.categories = [Category(**c) for c in data["categories"]]
         # on Fedora the distribution's own package takes the place of the Nix one
-        self.apps = [App(**{**{k: v for k, v in a.items() if k != "rpm"}, **({"nix": a.get("rpm")} if FEDORA else {})})
+        deb = DEB_NAMES if DEBIAN else {}
+        self.apps = [App(**{**{k: v for k, v in a.items() if k != "rpm"}, **({"nix": deb.get(a.get("rpm"), a.get("rpm"))} if FEDORA else {})})
                      for a in data["apps"]]
         self._by_id = {a.id: a for a in self.apps}
         self._by_nix = {a.nix: a for a in self.apps if a.nix}

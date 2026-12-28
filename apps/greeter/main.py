@@ -7,6 +7,7 @@ Runs inside cage as greetd's greeter. Settings by environment (the packaging set
 """
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -27,6 +28,15 @@ import users  # noqa: E402
 COMMAND = os.environ.get("HEAP_GREETER_CMD", "uwsm start -e -D Hyprland hyprland-uwsm.desktop")
 BACKGROUND = os.environ.get("HEAP_GREETER_BG", "")
 AVATAR_COLOURS = ("#0a84ff", "#bf5af2", "#ff9f0a", "#30d158", "#ff375f", "#64d2ff")
+
+
+def numlock(what):
+    """Waited for: the greeter quits right after "end", which would take a helper still running with it."""
+    if shutil.which("heap-numlock"):
+        try:
+            subprocess.run(["heap-numlock", what, str(os.getpid())], timeout=5, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 def read_passwd():
@@ -127,6 +137,14 @@ class Greeter(Gtk.ApplicationWindow):
         self.tick()
         GLib.timeout_add_seconds(5, self.tick)
         self.entry.grab_focus()
+        # focus again once the window is really on screen: asked for before that, it does not stick
+        self.connect("map", lambda _w: GLib.idle_add(self.ready))
+        self.connect("notify::is-active", lambda *_: self.is_active() and self.entry.grab_focus())
+
+    def ready(self):
+        self.entry.grab_focus()
+        numlock("start")   # on while a password is being typed (modules/numlock.nix)
+        return False
 
     def power_button(self, icon, label, command):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7, halign=Gtk.Align.CENTER)
@@ -220,6 +238,7 @@ class Greeter(Gtk.ApplicationWindow):
 
     def finished(self, error):
         if error is None:
+            numlock("end")
             self.get_application().quit()  # the session runs now
             return False
         self.busy = False

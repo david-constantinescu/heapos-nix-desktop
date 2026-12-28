@@ -23,6 +23,7 @@ let
     name = "heap-webapp";
     src = ../apps/webapp;
     extraInputs = [ pkgs.webkitgtk_6_0 pkgs.glib-networking ];
+    runtimeDeps = [ pkgs.imagemagick ]; # rounds the icons it fetches
   };
 
   catalog = (builtins.fromJSON (builtins.readFile ../apps/store/catalog.json)).apps;

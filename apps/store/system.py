@@ -4,6 +4,8 @@ import json
 import os
 import subprocess
 
+from catalog import DEB_NAMES, DEBIAN
+
 FEDORA = os.path.exists("/usr/share/heapos/edition")  # which edition of HeapOS this is
 PREINSTALLED = os.environ.get("HEAP_PREINSTALLED", "/etc/heapos/preinstalled.json")
 
@@ -81,8 +83,14 @@ def rpm_manifest(added, catalog_path=None, run=subprocess.run):
     catalog_path = catalog_path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json")
     with open(catalog_path, encoding="utf-8") as handle:
         apps = json.load(handle)["apps"]
+    query = (["dpkg-query", "-W", "-f", "${db:Status-Abbrev} ${Package}\\n"] if DEBIAN
+             else ["rpm", "-qa", "--qf", "%{name}\\n"])
     try:
-        have = set(run(["rpm", "-qa", "--qf", "%{name}\\n"], capture_output=True, text=True, timeout=30).stdout.split())
+        out = run(query, capture_output=True, text=True, timeout=30).stdout
+        have = ({line.split()[1] for line in out.splitlines() if line.startswith("ii")} if DEBIAN
+                else set(out.split()))
+        if DEBIAN:  # the catalog lists Fedora's names
+            apps = [{**a, "rpm": DEB_NAMES.get(a.get("rpm"), a.get("rpm"))} for a in apps]
     except (OSError, subprocess.TimeoutExpired):
         have = set()
     return {"included": {a["id"]: a["rpm"] for a in apps if a.get("rpm") in have and a["rpm"] not in added},
@@ -106,7 +114,7 @@ def versions_date(paths):
     """The date of the nixpkgs revision the system is built from, or None."""
     if FEDORA:
         try:
-            return datetime.date.fromtimestamp(os.path.getmtime("/usr/lib/sysimage/rpm"))
+            return datetime.date.fromtimestamp(os.path.getmtime("/var/lib/dpkg/status" if DEBIAN else "/usr/lib/sysimage/rpm"))
         except OSError:
             return None
     lock, _ = read_json(paths.flake_lock, {})
@@ -170,7 +178,7 @@ def package_entries(folder, run=subprocess.run):
     if not FEDORA:
         return desktop_entries(os.path.join(folder, "share/applications"))
     try:
-        files = run(["rpm", "-ql", folder], capture_output=True, text=True, timeout=30).stdout.split("\n")
+        files = run(["dpkg", "-L", folder] if DEBIAN else ["rpm", "-ql", folder], capture_output=True, text=True, timeout=30).stdout.split("\n")
     except (OSError, subprocess.TimeoutExpired):
         return []
     found = (parse_desktop(f) for f in files if "/share/applications/" in f and f.endswith(".desktop"))

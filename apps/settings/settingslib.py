@@ -68,7 +68,7 @@ ACCENTS = (
 
 # the dock's options: (key, default). The dock reads the same file (apps/dock/docklib.py)
 DOCK_DEFAULTS = {"clock24": False, "date": True, "seconds": False, "player": True,
-                 "battery_percent": True}
+                 "battery_percent": True, "reopen_windows": True}
 
 
 def dock_path(env):
@@ -303,8 +303,19 @@ def last_update(path, now_text):
     return sentence
 
 
-def snapshot_versions(database="/usr/lib/sysimage/rpm/rpmdb.sqlite", snapshots="/var/lib/heap-snapshots"):
-    """Fedora: {'current': None, 'installed': time of the last package change, 'previous': snapshot or None}."""
+
+def is_debian(path="/usr/share/heapos/edition"):
+    """The Debian edition has the same edition file as Fedora's, saying debian or debian-server."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().startswith("debian")
+    except OSError:
+        return False
+
+def snapshot_versions(database=None, snapshots="/var/lib/heap-snapshots"):
+    """Fedora and Debian: {'current': None, 'installed': time of the last package change, 'previous': snapshot or None}."""
+    if database is None:
+        database = "/var/lib/dpkg/status" if is_debian() else "/usr/lib/sysimage/rpm/rpmdb.sqlite"
     try:
         installed = os.stat(database).st_mtime
     except OSError:
@@ -410,8 +421,9 @@ def driver_catalog(path):
     """[(group name, [driver, ...])] from drivers.json, in the file's order."""
     with open(path, encoding="utf-8") as handle:
         drivers = json.load(handle)["drivers"]
-    if os.path.exists("/usr/share/heapos/edition"):  # Fedora: only those that have a package there
-        drivers = [driver for driver in drivers if driver.get("fedora")]
+    if os.path.exists("/usr/share/heapos/edition"):  # Fedora and Debian: only those that have a package there
+        family = "debian" if is_debian() else "fedora"
+        drivers = [driver for driver in drivers if driver.get(family)]
     groups = {}
     for driver in drivers:
         groups.setdefault(driver["group"], []).append(driver)
